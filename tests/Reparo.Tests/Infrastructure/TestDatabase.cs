@@ -17,13 +17,13 @@ public sealed class TestDatabase : IAsyncLifetime
     public ReparoDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<ReparoDbContext>().UseSqlServer(ConnectionString).Options);
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await using var db = CreateContext();
         await db.Database.MigrateAsync();
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await using var db = CreateContext();
         await db.Database.EnsureDeletedAsync();

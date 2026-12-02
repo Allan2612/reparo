@@ -6,6 +6,8 @@ namespace Reparo.Tests.Infrastructure;
 
 public class DatabaseTests(TestDatabase database) : IClassFixture<TestDatabase>
 {
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     [Fact]
     public async Task An_order_round_trips_with_its_quote_history_and_totals()
     {
@@ -14,7 +16,7 @@ public class DatabaseTests(TestDatabase database) : IClassFixture<TestDatabase>
         {
             var order = ServiceOrderTests.OrderAt(OrderStatus.InRepair);
             db.ServiceOrders.Add(order);
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(Ct);
             id = order.Id;
         }
 
@@ -23,7 +25,7 @@ public class DatabaseTests(TestDatabase database) : IClassFixture<TestDatabase>
             var order = await db.ServiceOrders
                 .Include(o => o.Customer)
                 .Include(o => o.History)
-                .SingleAsync(o => o.Id == id);
+                .SingleAsync(o => o.Id == id, Ct);
 
             Assert.Equal(OrderStatus.InRepair, order.Status);
             Assert.Equal(QuoteDecision.Approved, order.QuoteDecision);
@@ -43,19 +45,19 @@ public class DatabaseTests(TestDatabase database) : IClassFixture<TestDatabase>
         {
             var order = ServiceOrderTests.OrderAt(OrderStatus.Received);
             db.ServiceOrders.Add(order);
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(Ct);
             id = order.Id;
         }
 
         await using var first = database.CreateContext();
         await using var second = database.CreateContext();
-        var a = await first.ServiceOrders.SingleAsync(o => o.Id == id);
-        var b = await second.ServiceOrders.SingleAsync(o => o.Id == id);
+        var a = await first.ServiceOrders.SingleAsync(o => o.Id == id, Ct);
+        var b = await second.ServiceOrders.SingleAsync(o => o.Id == id, Ct);
 
         a.Assign("tecnico1");
-        await first.SaveChangesAsync();
+        await first.SaveChangesAsync(Ct);
 
         b.Assign("tecnico2");
-        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync(Ct));
     }
 }
