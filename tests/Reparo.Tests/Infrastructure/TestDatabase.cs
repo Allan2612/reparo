@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using Reparo.Tests.Domain;
 using Reparo.Web.Data;
 
 namespace Reparo.Tests.Infrastructure;
 
 /// <summary>
-/// A throwaway SQL Server database, created from the real migrations and dropped at the end.
-/// Server comes from REPARO_TEST_DB (CI sets it); by default the local SQL Server Express.
+/// A throwaway SQL Server database, created from the real migrations and dropped at the end, with the staff
+/// users the domain test helpers act as. Server comes from REPARO_TEST_DB (CI sets it); by default the local
+/// SQL Server Express.
 /// </summary>
 public sealed class TestDatabase : IAsyncLifetime
 {
@@ -21,6 +23,9 @@ public sealed class TestDatabase : IAsyncLifetime
     {
         await using var db = CreateContext();
         await db.Database.MigrateAsync();
+        foreach (var actor in new[] { ServiceOrderTests.Reception, ServiceOrderTests.Tech, new("u-admin", "Admin") })
+            db.Users.Add(new StaffUser { Id = actor.UserId, UserName = actor.UserId, FullName = actor.Name });
+        await db.SaveChangesAsync();
     }
 
     public async ValueTask DisposeAsync()

@@ -13,11 +13,12 @@ Los datos de ejemplo son ficticios.
 
 - [x] Fase 0: solución, pruebas, integración continua
 - [x] Fase 1: dominio (estados, cotización, código público) y base de datos
-- [ ] Fase 2: área del taller (cuentas, órdenes, cotización)
-- [ ] Fase 3: consulta pública y aprobación del cliente
-- [ ] Fase 4: panel y pulido
+- [x] Fase 1b: modelo v2 (pagos, garantía, estados nuevos, PIN, restricciones en la base) y datos de ejemplo
+- [ ] Fase 2: cuentas y área del taller
+- [ ] Fase 3: consulta pública con PIN y comprobantes
+- [ ] Fase 4: reportes (todos los tipos de consulta SQL)
 - [ ] Fase 5: publicación en IIS
-- [ ] Fase 6: caso de estudio
+- [ ] Fase 6: demo pública y caso de estudio
 
 ## Correr en local
 
@@ -28,6 +29,18 @@ dotnet tool restore
 dotnet ef database update -p src/Reparo.Web
 dotnet run --project src/Reparo.Web
 ```
+
+Para llenar una base vacía con datos de ejemplo (unas 200 órdenes ficticias en 6 meses, personal y
+pagos), defina una contraseña de al menos 12 caracteres para las cuentas de ejemplo y arranque una vez
+con el sembrador activado:
+
+```powershell
+dotnet user-secrets set "Seed:DemoPassword" "<contraseña>" -p src/Reparo.Web
+dotnet run --project src/Reparo.Web -- --Seed:Demo=true
+```
+
+Las cuentas son `admin` (administradora) y `diego`, `maria`, `jose` (técnicos). El registro muestra
+el código y el PIN de cinco órdenes abiertas para probar la consulta pública.
 
 ## Pruebas
 

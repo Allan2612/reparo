@@ -74,71 +74,6 @@ namespace Reparo.Web.Data.Migrations
                     b.ToTable("AspNetRoleClaims", (string)null);
                 });
 
-            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUser", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("AccessFailedCount")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ConcurrencyStamp")
-                        .IsConcurrencyToken()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<bool>("EmailConfirmed")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("LockoutEnabled")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTimeOffset?>("LockoutEnd")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("NormalizedEmail")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("NormalizedUserName")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("PasswordHash")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PhoneNumber")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("PhoneNumberConfirmed")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("SecurityStamp")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("TwoFactorEnabled")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("UserName")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NormalizedEmail")
-                        .HasDatabaseName("EmailIndex");
-
-                    b.HasIndex("NormalizedUserName")
-                        .IsUnique()
-                        .HasDatabaseName("UserNameIndex")
-                        .HasFilter("[NormalizedUserName] IS NOT NULL");
-
-                    b.ToTable("AspNetUsers", (string)null);
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
                     b.Property<int>("Id")
@@ -220,6 +155,166 @@ namespace Reparo.Web.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Reparo.Web.Data.OrderStatusInfo", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsOpen")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("OrderStatuses", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "Received",
+                            IsOpen = true,
+                            Name = "Recibido",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Code = "Diagnosing",
+                            IsOpen = true,
+                            Name = "En diagnóstico",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Code = "AwaitingApproval",
+                            IsOpen = true,
+                            Name = "Esperando aprobación",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Code = "InRepair",
+                            IsOpen = true,
+                            Name = "En reparación",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Code = "WaitingForParts",
+                            IsOpen = true,
+                            Name = "Esperando repuestos",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Code = "Ready",
+                            IsOpen = true,
+                            Name = "Listo para retirar",
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Code = "Delivered",
+                            IsOpen = false,
+                            Name = "Entregado",
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Code = "Cancelled",
+                            IsOpen = false,
+                            Name = "Cancelada",
+                            SortOrder = 8
+                        },
+                        new
+                        {
+                            Code = "Abandoned",
+                            IsOpen = false,
+                            Name = "Abandonado",
+                            SortOrder = 9
+                        });
+                });
+
+            modelBuilder.Entity("Reparo.Web.Data.StaffUser", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex")
+                        .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.ToTable("AspNetUsers", (string)null);
+                });
+
             modelBuilder.Entity("Reparo.Web.Domain.Customer", b =>
                 {
                     b.Property<int>("Id")
@@ -246,7 +341,57 @@ namespace Reparo.Web.Data.Migrations
 
                     b.HasIndex("Phone");
 
-                    b.ToTable("Customers");
+                    b.ToTable("Customers", (string)null);
+                });
+
+            modelBuilder.Entity("Reparo.Web.Domain.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ReceivedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ServiceOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtUtc");
+
+                    b.HasIndex("ReceivedById");
+
+                    b.HasIndex("ServiceOrderId");
+
+                    b.ToTable("Payments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_Payments_Kind", "[Kind] IN (N'Deposit', N'DiagnosisFee', N'Final')");
+
+                            t.HasCheckConstraint("CK_Payments_Method", "[Method] IN (N'Cash', N'Card', N'Sinpe')");
+                        });
                 });
 
             modelBuilder.Entity("Reparo.Web.Domain.QuoteLine", b =>
@@ -281,7 +426,14 @@ namespace Reparo.Web.Data.Migrations
 
                     b.HasIndex("ServiceOrderId");
 
-                    b.ToTable("QuoteLine");
+                    b.ToTable("QuoteLines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_QuoteLines_Kind", "[Kind] IN (N'Part', N'Labor')");
+
+                            t.HasCheckConstraint("CK_QuoteLines_Quantity", "[Quantity] BETWEEN 1 AND 999");
+
+                            t.HasCheckConstraint("CK_QuoteLines_UnitPrice", "[UnitPrice] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Reparo.Web.Domain.ServiceOrder", b =>
@@ -296,9 +448,8 @@ namespace Reparo.Web.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
+                    b.Property<string>("AssignedToId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Brand")
                         .IsRequired()
@@ -323,20 +474,33 @@ namespace Reparo.Web.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<decimal>("DiagnosisFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("DiagnosisStarted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Model")
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<int?>("ParentOrderId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("QuoteDecidedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("QuoteDecidedBy")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
+                    b.Property<string>("QuoteDecidedById")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("QuoteDecision")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("QuoteDecisionChannel")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -360,15 +524,48 @@ namespace Reparo.Web.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("WarrantyDays")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedToId");
 
                     b.HasIndex("CreatedAtUtc");
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("Status");
+                    b.HasIndex("ParentOrderId");
 
-                    b.ToTable("ServiceOrders");
+                    b.HasIndex("QuoteDecidedById");
+
+                    b.HasIndex("SerialNumber");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("ServiceOrders", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceOrders_Channel", "[QuoteDecisionChannel] IN (N'Web', N'Phone')");
+
+                            t.HasCheckConstraint("CK_ServiceOrders_Decision", "([QuoteDecision] = N'Pending' AND [QuoteDecidedAtUtc] IS NULL AND [QuoteDecisionChannel] IS NULL) OR ([QuoteDecision] <> N'Pending' AND [QuoteDecidedAtUtc] IS NOT NULL AND [QuoteDecisionChannel] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ServiceOrders_DecisionBy", "([QuoteDecisionChannel] = N'Phone' AND [QuoteDecidedById] IS NOT NULL) OR (([QuoteDecisionChannel] IS NULL OR [QuoteDecisionChannel] = N'Web') AND [QuoteDecidedById] IS NULL)");
+
+                            t.HasCheckConstraint("CK_ServiceOrders_Delivered", "([Status] = N'Delivered' AND [DeliveredAtUtc] IS NOT NULL AND [WarrantyDays] IS NOT NULL) OR ([Status] <> N'Delivered' AND [DeliveredAtUtc] IS NULL AND [WarrantyDays] IS NULL)");
+
+                            t.HasCheckConstraint("CK_ServiceOrders_DiagnosisFee", "[DiagnosisFee] >= 0");
+
+                            t.HasCheckConstraint("CK_ServiceOrders_QuoteDecision", "[QuoteDecision] IN (N'Pending', N'Approved', N'Rejected')");
+
+                            t.HasCheckConstraint("CK_ServiceOrders_TaxRate", "[TaxRate] >= 0 AND [TaxRate] < 1");
+                        });
                 });
 
             modelBuilder.Entity("Reparo.Web.Domain.StatusChange", b =>
@@ -382,10 +579,14 @@ namespace Reparo.Web.Data.Migrations
                     b.Property<DateTime>("AtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("By")
+                    b.Property<string>("ById")
                         .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.Property<string>("From")
                         .HasMaxLength(20)
@@ -405,9 +606,37 @@ namespace Reparo.Web.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ServiceOrderId");
+                    b.HasIndex("ById");
 
-                    b.ToTable("StatusChange");
+                    b.HasIndex("ServiceOrderId", "AtUtc");
+
+                    b.ToTable("StatusChanges", (string)null);
+                });
+
+            modelBuilder.Entity("Reparo.Web.Domain.TrackingAccess", b =>
+                {
+                    b.Property<int>("ServiceOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LockedUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("PinHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
+                    b.Property<byte[]>("PinSalt")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varbinary(16)");
+
+                    b.HasKey("ServiceOrderId");
+
+                    b.ToTable("TrackingAccesses", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -421,7 +650,7 @@ namespace Reparo.Web.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -430,7 +659,7 @@ namespace Reparo.Web.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -445,7 +674,7 @@ namespace Reparo.Web.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -454,10 +683,25 @@ namespace Reparo.Web.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Reparo.Web.Domain.Payment", b =>
+                {
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Reparo.Web.Domain.ServiceOrder", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("ServiceOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -472,9 +716,30 @@ namespace Reparo.Web.Data.Migrations
 
             modelBuilder.Entity("Reparo.Web.Domain.ServiceOrder", b =>
                 {
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedToId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Reparo.Web.Domain.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Reparo.Web.Domain.ServiceOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ParentOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("QuoteDecidedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Reparo.Web.Data.OrderStatusInfo", null)
+                        .WithMany()
+                        .HasForeignKey("Status")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -483,9 +748,24 @@ namespace Reparo.Web.Data.Migrations
 
             modelBuilder.Entity("Reparo.Web.Domain.StatusChange", b =>
                 {
+                    b.HasOne("Reparo.Web.Data.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("ById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Reparo.Web.Domain.ServiceOrder", null)
                         .WithMany("History")
                         .HasForeignKey("ServiceOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Reparo.Web.Domain.TrackingAccess", b =>
+                {
+                    b.HasOne("Reparo.Web.Domain.ServiceOrder", null)
+                        .WithOne("Tracking")
+                        .HasForeignKey("Reparo.Web.Domain.TrackingAccess", "ServiceOrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -494,7 +774,11 @@ namespace Reparo.Web.Data.Migrations
                 {
                     b.Navigation("History");
 
+                    b.Navigation("Payments");
+
                     b.Navigation("QuoteLines");
+
+                    b.Navigation("Tracking");
                 });
 #pragma warning restore 612, 618
         }
