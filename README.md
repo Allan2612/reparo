@@ -14,8 +14,8 @@ Los datos de ejemplo son ficticios.
 - [x] Fase 0: solución, pruebas, integración continua
 - [x] Fase 1: dominio (estados, cotización, código público) y base de datos
 - [x] Fase 1b: modelo v2 (pagos, garantía, estados nuevos, PIN, restricciones en la base) y datos de ejemplo
-- [ ] Fase 2: cuentas y área del taller
-- [ ] Fase 3: consulta pública con PIN y comprobantes
+- [x] Fase 2: cuentas y área del taller
+- [x] Fase 3: consulta pública con PIN y comprobantes
 - [ ] Fase 4: reportes (todos los tipos de consulta SQL)
 - [ ] Fase 5: publicación en IIS
 - [ ] Fase 6: demo pública y caso de estudio

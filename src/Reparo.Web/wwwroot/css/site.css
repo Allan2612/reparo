@@ -1,3 +1,20 @@
 html {
   font-size: 16px;
 }
+
+.receipt {
+  max-width: 48rem;
+}
+
+.receipt-blank {
+  min-width: 8rem;
+}
+
+@media print {
+  body {
+    font-size: 12pt;
+  }
+  main {
+    padding: 0 !important;
+  }
+}

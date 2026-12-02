@@ -1,0 +1,83 @@
+@model Reparo.Web.Controllers.TrackingController.TrackingView
+@{
+    var o = Model.Order;
+    ViewData["Title"] = o.Code;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        @if (Model.Message is not null)
+        {
+            <div class="alert alert-success" role="status">@Model.Message</div>
+        }
+        @if (Model.Error is not null)
+        {
+            <div class="alert alert-danger" role="alert">@Model.Error</div>
+        }
+
+        <p class="mb-1 text-body-secondary">Hola, @Model.FirstName.</p>
+        <h1 class="h3 mb-1">@o.Code <status-badge status="@o.Status" /></h1>
+        <p class="text-body-secondary">@o.DeviceType @o.Brand @o.Model</p>
+
+        <section class="mb-4">
+            <h2 class="h5">Qué ha pasado</h2>
+            <ol class="list-unstyled border-start ps-3">
+                @foreach (var s in Model.Steps)
+                {
+                    <li class="mb-2"><status-badge status="@s.Status" /> <span class="small text-body-secondary">@s.AtUtc.Short()</span></li>
+                }
+            </ol>
+        </section>
+
+        @if (o.Diagnosis is not null && o.Status != OrderStatus.Diagnosing)
+        {
+            <section class="mb-4">
+                <h2 class="h5">Diagnóstico</h2>
+                <p>@o.Diagnosis</p>
+            </section>
+        }
+
+        @if (Model.ShowQuote)
+        {
+            <section class="mb-4">
+                <h2 class="h5">Cotización</h2>
+                <partial name="_QuoteTable" model="o" />
+
+                @if (Model.CanDecide)
+                {
+                    <p>¿Desea que reparemos su equipo por <strong>@o.Total.Colones()</strong>? Si no, se cobra solo el diagnóstico (@o.DiagnosisFee.Colones()).</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var approve in new[] { true, false })
+                        {
+                            <form method="post" asp-antiforgery="true" action="/consulta/decision" class="m-0">
+                                <input type="hidden" name="Codigo" value="@Model.Lookup.Codigo" />
+                                <input type="hidden" name="Pin" value="@Model.Lookup.Pin" />
+                                <input type="hidden" name="rowVersion" value="@Model.RowVersion" />
+                                <input type="hidden" name="approve" value="@(approve ? "true" : "false")" />
+                                <button type="submit" class="btn @(approve ? "btn-success" : "btn-outline-danger")">@(approve ? "Aprobar la reparación" : "No reparar")</button>
+                            </form>
+                        }
+                    </div>
+                }
+                else if (o.QuoteDecision != QuoteDecision.Pending)
+                {
+                    <p>Cotización <strong>@Labels.Of(o.QuoteDecision).ToLowerInvariant()</strong> el @o.QuoteDecidedAtUtc.Short()</p>
+                }
+            </section>
+        }
+
+        @if (o.Status == OrderStatus.Ready)
+        {
+            <div class="alert alert-info">
+                Su equipo está listo para retirar. Saldo a pagar: <strong>@o.Balance.Colones()</strong>.
+            </div>
+        }
+
+        <form method="post" asp-antiforgery="true" action="/consulta" class="d-print-none">
+            <input type="hidden" name="Codigo" value="@Model.Lookup.Codigo" />
+            <input type="hidden" name="Pin" value="@Model.Lookup.Pin" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Actualizar</button>
+            <a href="/" class="btn btn-sm btn-link">Consultar otra orden</a>
+        </form>
+    </div>
+</div>

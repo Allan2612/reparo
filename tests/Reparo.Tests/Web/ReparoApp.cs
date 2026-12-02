@@ -21,6 +21,7 @@ public sealed partial class ReparoApp : WebApplicationFactory<Program>, IAsyncLi
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Reparo", Database.ConnectionString);
+        builder.UseSetting("Lookup:PermitLimit", "10000"); // every test client shares one address
     }
 
     public async ValueTask InitializeAsync()

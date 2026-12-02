@@ -9,7 +9,7 @@ namespace Reparo.Web.Controllers;
 public class HomeController : Controller
 {
     [HttpGet("")]
-    public IActionResult Index() => View();
+    public IActionResult Index() => View(new TrackingController.LookupInput());
 
     // Any method: the status code pages re-execute the original request (a rejected POST stays a POST).
     [Route("error")]

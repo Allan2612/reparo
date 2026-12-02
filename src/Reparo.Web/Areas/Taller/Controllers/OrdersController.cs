@@ -161,6 +161,24 @@ public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, Ti
             $"Pago de {payment.Amount.Colones()} registrado.");
     }
 
+    /// <summary>
+    /// Printable receipt: reception (what was left and the shop's terms) or delivery (quote, payments, warranty).
+    /// The PIN only exists in plain text right after it is issued, so it reaches this page by POST from the
+    /// order page, never in the URL.
+    /// </summary>
+    [HttpGet("{id:int}/comprobante")]
+    [HttpPost("{id:int}/comprobante")]
+    public async Task<IActionResult> Receipt(int id, string? pin, CancellationToken ct)
+    {
+        var order = await db.ServiceOrders
+            .Include(o => o.Customer).Include(o => o.QuoteLines).Include(o => o.Payments)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(o => o.Id == id, ct);
+        if (order is null) return NotFound();
+        ViewData["Pin"] = Request.Method == HttpMethods.Post ? pin : null;
+        return View(order);
+    }
+
     /// <summary>New lookup PIN (the customer lost the receipt). The old one stops working.</summary>
     [HttpPost("{id:int}/pin")]
     public async Task<IActionResult> ReissuePin(int id, CancellationToken ct)

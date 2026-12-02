@@ -58,6 +58,12 @@ public class TrackingAccess
         return false;
     }
 
+    /// <summary>
+    /// Does the same hashing work as a real check, for lookups of an order that does not exist, so the
+    /// response time does not tell whether the code exists.
+    /// </summary>
+    public static void SpendVerificationTime(string? pin) => Hash((pin ?? "").Trim().ToUpperInvariant(), new byte[16]);
+
     private static byte[] Hash(string pin, byte[] salt) =>
         Rfc2898DeriveBytes.Pbkdf2(pin, salt, Iterations, HashAlgorithmName.SHA256, 32);
 }

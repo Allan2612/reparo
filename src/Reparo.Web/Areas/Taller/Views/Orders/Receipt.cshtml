@@ -1,0 +1,78 @@
+@model ServiceOrder
+@{
+    var o = Model;
+    var delivered = o.Status == OrderStatus.Delivered;
+    ViewData["Title"] = $"Comprobante {o.Code}";
+    var pin = ViewData["Pin"] as string;
+    var site = $"{Context.Request.Scheme}://{Context.Request.Host}";
+}
+
+<div class="d-flex gap-2 mb-3 d-print-none">
+    <button type="button" class="btn btn-primary" data-print>Imprimir</button>
+    <a href="/taller/ordenes/@o.Id" class="btn btn-link">Volver a la orden</a>
+</div>
+
+<article class="receipt mx-auto">
+    <header class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+        <div>
+            <div class="fs-4 fw-semibold">Taller Reparo</div>
+            <div class="small text-body-secondary">Demostración con datos ficticios</div>
+        </div>
+        <div class="text-end">
+            <div class="fw-semibold">@(delivered ? "Comprobante de entrega" : "Comprobante de recepción")</div>
+            <div class="fs-4 font-monospace">@o.Code</div>
+            <div class="small">@(delivered ? o.DeliveredAtUtc.Short() : o.CreatedAtUtc.Short())</div>
+        </div>
+    </header>
+
+    <dl class="row mb-3">
+        <dt class="col-4">Cliente</dt><dd class="col-8">@o.Customer.Name · tel. @o.Customer.Phone</dd>
+        <dt class="col-4">Equipo</dt><dd class="col-8">@o.DeviceType @o.Brand @o.Model @(o.SerialNumber is null ? "" : $"· serie {o.SerialNumber}")</dd>
+        <dt class="col-4">Falla reportada</dt><dd class="col-8">@o.ReportedFault</dd>
+        <dt class="col-4">Accesorios</dt><dd class="col-8">@(o.Accessories ?? "Ninguno")</dd>
+        @if (!delivered)
+        {
+            <dt class="col-4">Diagnóstico</dt>
+            <dd class="col-8">@(o.DiagnosisFee > 0 ? $"{o.DiagnosisFee.Colones()}, se cobra solo si no se aprueba la reparación" : "Sin cargo")</dd>
+        }
+    </dl>
+
+    @if (delivered)
+    {
+        <partial name="_QuoteTable" model="o" />
+        <dl class="row">
+            <dt class="col-4">Pagado</dt><dd class="col-8">@o.Paid.Colones()</dd>
+            <dt class="col-4">Garantía</dt>
+            <dd class="col-8">@(o.WarrantyDays > 0 ? $"{o.WarrantyDays} días, hasta el {o.DeliveredAtUtc!.Value.AddDays(o.WarrantyDays.Value).Day()}, sobre la reparación realizada" : "Sin garantía: el equipo se devolvió sin reparar")</dd>
+        </dl>
+    }
+    else
+    {
+        <div class="border rounded p-3 mb-3">
+            <div class="fw-semibold">Consulte el estado de su equipo</div>
+            <div>En <span class="font-monospace">@site</span> con el código <strong class="font-monospace">@o.Code</strong> y el PIN
+                @if (pin is not null)
+                {
+                    <strong class="font-monospace fs-5">@pin</strong>
+                }
+                else
+                {
+                    <span class="border-bottom d-inline-block receipt-blank"></span>
+                }
+            </div>
+        </div>
+
+        <h2 class="h6">Condiciones</h2>
+        <ol class="small">
+            <li>Si no aprueba la reparación, se cobra solo el cargo de diagnóstico indicado arriba.</li>
+            <li>Las reparaciones tienen 90 días de garantía sobre el trabajo realizado.</li>
+            <li>Los equipos que no se retiren 90 días después de estar listos se consideran abandonados.</li>
+            <li>Presente este comprobante para retirar el equipo.</li>
+        </ol>
+    }
+
+    <div class="row mt-5 small">
+        <div class="col-6"><div class="border-top pt-1">Firma del cliente</div></div>
+        <div class="col-6"><div class="border-top pt-1">Recibido por el taller</div></div>
+    </div>
+</article>

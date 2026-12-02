@@ -1,6 +1,32 @@
+@model Reparo.Web.Controllers.TrackingController.LookupInput
 @{
     ViewData["Title"] = "Consultar mi equipo";
 }
 
-<h1 class="h3">Consultar mi equipo</h1>
-<p class="text-body-secondary">Pronto: escriba el código de su orden y los últimos 4 dígitos de su teléfono.</p>
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3">Consultar mi equipo</h1>
+        <p class="text-body-secondary">Escriba el código de su orden y el PIN que aparecen en el comprobante que recibió al dejar el equipo.</p>
+
+        <form method="post" asp-antiforgery="true" action="/consulta" class="card card-body mb-3">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="mb-3">
+                <label asp-for="Codigo" class="form-label"></label>
+                <input asp-for="Codigo" class="form-control" placeholder="R-00142" autocomplete="off" autocapitalize="characters" />
+                <span asp-validation-for="Codigo" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Pin" class="form-label"></label>
+                <input asp-for="Pin" class="form-control font-monospace" autocomplete="off" autocapitalize="characters" maxlength="12" />
+                <span asp-validation-for="Pin" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Consultar</button>
+        </form>
+
+        <p class="small text-body-secondary">¿Perdió el comprobante? Llame al taller y le darán un PIN nuevo.</p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

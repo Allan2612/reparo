@@ -53,13 +53,14 @@ builder.Services.ConfigureApplicationCookie(o =>
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
+var lookupLimit = builder.Configuration.GetValue("Lookup:PermitLimit", 10);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     // Public lookup: per client IP. A per-order lock (TrackingAccess) covers guessing from many IPs.
     o.AddPolicy("lookup", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = lookupLimit, Window = TimeSpan.FromMinutes(10) }));
 });
 
 builder.Services.AddScoped<Reparo.Web.Areas.Taller.Queries.OrderListQuery>();
