@@ -36,3 +36,22 @@ jobs:
       - run: dotnet format --verify-no-changes --no-restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release
+
+  # The package deploy/publish.ps1 would produce, built on Windows like the IIS server.
+  publish-windows:
+    runs-on: windows-latest
+    needs: ci
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet publish src/Reparo.Web -c Release -r win-x64 --self-contained false -o publish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reparo-win-x64
+          path: publish
+          retention-days: 14

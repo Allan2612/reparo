@@ -22,7 +22,7 @@ constraints, and reports that use every common kind of SQL query.*
 - [x] Fase 2: cuentas y área del taller
 - [x] Fase 3: consulta pública con PIN y comprobantes
 - [x] Fase 4: reportes (todos los tipos de consulta SQL)
-- [ ] Fase 5: publicación en IIS
+- [ ] Fase 5: publicación en IIS (scripts listos; falta probarlos en IIS)
 - [ ] Fase 6: demo pública y caso de estudio
 
 ## Consultas SQL
@@ -70,6 +70,31 @@ dotnet run --project src/Reparo.Web -- --Seed:Demo=true
 
 Las cuentas son `admin` (administradora) y `diego`, `maria`, `jose` (técnicos). El registro muestra
 el código y el PIN de cinco órdenes abiertas para probar la consulta pública.
+
+## Publicar en IIS
+
+Dos scripts de PowerShell en [deploy/](deploy/), para ejecutar como administrador:
+
+1. **`setup-iis.ps1`** (una vez):
+   - activa IIS y después instala el ASP.NET Core Hosting Bundle, verificado con su hash SHA-512;
+   - crea el grupo de aplicaciones "Reparo": sin código administrado, identidad propia, perfil cargado para las claves de Data Protection y un solo proceso;
+   - crea las carpetas, legibles solo por esa identidad;
+   - crea el sitio HTTPS con un certificado autofirmado;
+   - crea el inicio de sesión de SQL Server con autenticación de Windows, sin contraseña.
+2. **`publish.ps1`** (cada versión):
+   - compila en una carpeta nueva y genera el paquete de migraciones;
+   - respalda la base y aplica las migraciones con la cuenta del administrador;
+   - le da a la app solo lectura, escritura y ejecución del procedimiento (nunca `db_owner`);
+   - cambia el sitio a la versión nueva y comprueba `/health`; si falla, vuelve a la anterior;
+   - conserva las últimas tres versiones.
+
+```powershell
+.\deploy\setup-iis.ps1
+.\deploy\publish.ps1 -SeedDemo   # -SeedDemo llena una base vacía con los datos de ejemplo
+```
+
+El sitio queda en `https://localhost:8443`. La integración continua también genera, en Windows, el
+paquete que se publica.
 
 ## Pruebas
 

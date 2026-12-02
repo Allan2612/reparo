@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,9 @@ var connectionString = builder.Configuration.GetConnectionString("Reparo")
     ?? throw new InvalidOperationException("Falta la cadena de conexión 'ConnectionStrings:Reparo'.");
 builder.Services.AddDbContext<ReparoDbContext>(o => o.UseSqlServer(connectionString));
 builder.Services.AddSingleton(TimeProvider.System);
+// A fixed application name: each release goes to a new folder in IIS, and without this the key ring would
+// change with the folder and every deployment would sign everyone out.
+builder.Services.AddDataProtection().SetApplicationName("Reparo");
 
 builder.Services
     .AddIdentity<StaffUser, IdentityRole>(o =>
@@ -80,6 +84,7 @@ await AdminBootstrap.RunAsync(app.Services, app.Configuration);
 if (app.Configuration.GetValue<bool>("Seed:Demo"))
 {
     await DemoSeeder.RunAsync(app.Services, app.Configuration);
+    if (app.Configuration.GetValue<bool>("Seed:Exit")) return; // used by deploy/publish.ps1
 }
 
 if (!app.Environment.IsDevelopment())
