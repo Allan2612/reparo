@@ -96,6 +96,9 @@ public sealed class OrderDetails
     /// <summary>Another delivered order with the same serial number, delivered in the last 90 days (EXISTS).</summary>
     public int? RecentRepairOfSameSerial { get; init; }
 
+    public IReadOnlyList<Queries.ReportQueries.ChainRow> WarrantyChain { get; init; } = [];
+    public string? WarrantyChainSql { get; init; }
+
     public string RowVersion => Convert.ToBase64String(Order.RowVersion);
 }
 

@@ -9,7 +9,7 @@ using Reparo.Web.Infrastructure;
 namespace Reparo.Web.Areas.Taller.Controllers;
 
 [Route("taller/ordenes")]
-public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, TimeProvider clock) : TallerController
+public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, ReportQueries reports, TimeProvider clock) : TallerController
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -106,8 +106,14 @@ public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, Ti
             .Select(p => (int?)p.Id)
             .FirstOrDefaultAsync(ct);
 
+        // Recursive CTE over ParentOrderId, only when this order is part of a warranty chain.
+        var inChain = order.ParentOrderId is not null || await db.ServiceOrders.AnyAsync(c => c.ParentOrderId == order.Id, ct);
+        var (chain, chainSql) = inChain ? await reports.WarrantyChainAsync(order.Id, ct) : ([], null);
+
         return View(new OrderDetails
         {
+            WarrantyChain = chain,
+            WarrantyChainSql = chainSql,
             Order = order,
             History = [.. order.History.OrderBy(h => h.AtUtc).ThenBy(h => h.Id).Select(h => new HistoryRow(h.From, h.To, h.AtUtc, h.ByName, h.Note))],
             Payments = [.. order.Payments.OrderBy(p => p.AtUtc).Select(p => new PaymentRow(p.Kind, p.Method, p.Amount, p.AtUtc, names.GetValueOrDefault(p.ReceivedById, "?")))],

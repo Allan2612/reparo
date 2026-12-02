@@ -29,3 +29,19 @@
         </tbody>
     </table>
 </div>
+
+<h2 class="h5 mt-4">Línea de tiempo</h2>
+<ul class="list-unstyled small">
+    @foreach (var t in Model.Timeline.Take(40))
+    {
+        <li class="mb-1">
+            <span class="text-body-secondary">@t.AtUtc.Short()</span>
+            · <a href="/taller/ordenes/@t.OrderId">@OrderCode.Format(t.OrderId)</a>
+            · @t.Kind: @t.Detail @(t.Amount is decimal a ? a.Colones() : "")
+        </li>
+    }
+</ul>
+<details>
+    <summary>Ver SQL (UNION ALL)</summary>
+    <pre class="bg-body-tertiary border rounded p-3 mt-2 small"><code>@Model.TimelineSql</code></pre>
+</details>

@@ -1,0 +1,36 @@
+@model Reparo.Web.Areas.Taller.Controllers.CustomersController.SearchPage
+@{
+    ViewData["Title"] = "Clientes";
+}
+
+<h1 class="h3 mb-3">Clientes</h1>
+<form method="get" action="/taller/clientes" class="row g-2 mb-3" role="search">
+    <div class="col-md-6">
+        <label for="q" class="visually-hidden">Buscar cliente</label>
+        <input id="q" name="q" value="@Model.Q" class="form-control" placeholder="Nombre, teléfono o número de serie de un equipo" autofocus />
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Buscar</button></div>
+</form>
+
+@if (Model.Sql is not null)
+{
+    @if (Model.Matches.Count == 0)
+    {
+        <p>No encontramos clientes con «@Model.Q».</p>
+    }
+    else
+    {
+        <div class="list-group mb-3">
+            @foreach (var c in Model.Matches)
+            {
+                <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/taller/clientes/@c.Id">
+                    <span>@c.Name</span><span class="text-body-secondary small">@c.Phone</span>
+                </a>
+            }
+        </div>
+    }
+    <details>
+        <summary>Ver SQL (UNION)</summary>
+        <pre class="bg-body-tertiary border rounded p-3 mt-2 small"><code>@Model.Sql</code></pre>
+    </details>
+}

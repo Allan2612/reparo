@@ -16,6 +16,7 @@ public class ReparoDbContext(DbContextOptions<ReparoDbContext> options)
     public DbSet<StatusChange> StatusChanges => Set<StatusChange>();
     public DbSet<TrackingAccess> TrackingAccesses => Set<TrackingAccess>();
     public DbSet<OrderStatusInfo> OrderStatuses => Set<OrderStatusInfo>();
+    public DbSet<OrderBalance> OrderBalances => Set<OrderBalance>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
     {
@@ -133,6 +134,14 @@ public class ReparoDbContext(DbContextOptions<ReparoDbContext> options)
             e.Property(h => h.Note).HasMaxLength(500);
             e.HasOne<StaffUser>().WithMany().HasForeignKey(h => h.ById).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(h => new { h.ServiceOrderId, h.AtUtc });
+        });
+
+        builder.Entity<OrderBalance>(e =>
+        {
+            e.ToView("v_OrderBalances").HasNoKey();
+            e.Property(b => b.AmountDue).HasPrecision(18, 2);
+            e.Property(b => b.Paid).HasPrecision(18, 2);
+            e.Property(b => b.Balance).HasPrecision(18, 2);
         });
 
         builder.Entity<TrackingAccess>(e =>

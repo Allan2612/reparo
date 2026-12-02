@@ -64,6 +64,7 @@ builder.Services.AddRateLimiter(o =>
 });
 
 builder.Services.AddScoped<Reparo.Web.Areas.Taller.Queries.OrderListQuery>();
+builder.Services.AddScoped<Reparo.Web.Areas.Taller.Queries.ReportQueries>();
 builder.Services.AddHealthChecks().AddDbContextCheck<ReparoDbContext>();
 builder.Services.AddControllersWithViews(o =>
 {

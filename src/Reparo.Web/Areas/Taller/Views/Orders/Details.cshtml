@@ -134,6 +134,35 @@ else if (Model.RecentRepairOfSameSerial is int previous)
             }
         </section>
 
+        @if (Model.WarrantyChain.Count > 1)
+        {
+            <section class="mb-4">
+                <h2 class="h5">Cadena de garantía</h2>
+                <ul class="list-unstyled">
+                    @foreach (var c in Model.WarrantyChain)
+                    {
+                        var status = Enum.Parse<OrderStatus>(c.Status);
+                        <li class="mb-1 ps-@(Math.Min(c.Depth * 3, 5))">
+                            @if (c.Id == o.Id)
+                            {
+                                <strong>@OrderCode.Format(c.Id)</strong>
+                            }
+                            else
+                            {
+                                <a href="/taller/ordenes/@c.Id">@OrderCode.Format(c.Id)</a>
+                            }
+                            <status-badge status="@status" />
+                            <span class="small text-body-secondary">@(c.Depth == 0 ? "orden original" : "reingreso")</span>
+                        </li>
+                    }
+                </ul>
+                <details>
+                    <summary class="small">Ver SQL (CTE recursivo)</summary>
+                    <pre class="bg-body-tertiary border rounded p-3 mt-2 small"><code>@Model.WarrantyChainSql</code></pre>
+                </details>
+            </section>
+        }
+
         <section>
             <h2 class="h5">Historial</h2>
             <ol class="list-unstyled border-start ps-3">

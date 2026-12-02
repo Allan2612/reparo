@@ -1,14 +1,27 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Reparo.Web.Areas.Taller.Models;
+using Reparo.Web.Areas.Taller.Queries;
 using Reparo.Web.Data;
 
 namespace Reparo.Web.Areas.Taller.Controllers;
 
 [Route("taller/clientes")]
-public sealed class CustomersController(ReparoDbContext db) : TallerController
+public sealed class CustomersController(ReparoDbContext db, ReportQueries reports) : TallerController
 {
-    public sealed record CustomerPage(int Id, string Name, string Phone, string? Email, IReadOnlyList<OrderRow> Orders);
+    public sealed record SearchPage(string? Q, IReadOnlyList<ReportQueries.CustomerMatch> Matches, string? Sql);
+
+    public sealed record CustomerPage(int Id, string Name, string Phone, string? Email, IReadOnlyList<OrderRow> Orders,
+        IReadOnlyList<ReportQueries.TimelineRow> Timeline, string TimelineSql);
+
+    /// <summary>Find a customer by name, phone or a device's serial number (UNION of the three searches).</summary>
+    [HttpGet("")]
+    public async Task<IActionResult> Index(string? q, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2) return View(new SearchPage(q, [], null));
+        var (matches, sql) = await reports.FindCustomersAsync(q, ct);
+        return View(new SearchPage(q, matches, sql));
+    }
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
@@ -23,7 +36,8 @@ public sealed class CustomersController(ReparoDbContext db) : TallerController
             .Select(x => new OrderRow(x.o.Id, customer.Name, id, x.o.DeviceType + " " + x.o.Brand + " " + x.o.Model,
                 x.o.Status, x.Tech, x.o.CreatedAtUtc, null))
             .ToListAsync(ct);
+        var (timeline, sql) = await reports.CustomerTimelineAsync(id, ct);
 
-        return View(new CustomerPage(customer.Id, customer.Name, customer.Phone, customer.Email, orders));
+        return View(new CustomerPage(customer.Id, customer.Name, customer.Phone, customer.Email, orders, timeline, sql));
     }
 }
