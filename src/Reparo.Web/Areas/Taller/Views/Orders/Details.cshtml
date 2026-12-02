@@ -1,0 +1,268 @@
+@model OrderDetails
+@{
+    var o = Model.Order;
+    ViewData["Title"] = o.Code;
+    var rv = Model.RowVersion;
+    var next = o.NextStatuses().Where(s => s != OrderStatus.Abandoned || User.IsInRole(Roles.Admin)).ToList();
+    var now = DateTime.UtcNow;
+}
+
+@if (TempData["Pin"] is string pin)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>PIN de consulta: <span class="font-monospace fs-5">@pin</span></strong>
+        <div class="small">Anótelo en el comprobante del cliente. No se vuelve a mostrar; si se pierde, genere uno nuevo.</div>
+    </div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">@o.Code <status-badge status="@o.Status" /></h1>
+        <div class="text-body-secondary">
+            @o.DeviceType @o.Brand @o.Model
+            @if (o.SerialNumber is not null)
+            {
+                <span>· serie <span class="font-monospace">@o.SerialNumber</span></span>
+            }
+        </div>
+    </div>
+    <div class="text-md-end">
+        <a href="/taller/clientes/@o.CustomerId" class="fw-semibold">@o.Customer.Name</a>
+        <div class="small text-body-secondary">Tel. @o.Customer.Phone · recibida @o.CreatedAtUtc.Short()</div>
+    </div>
+</div>
+
+@if (o.ParentOrderId is int parent)
+{
+    <div class="alert alert-info">Reingreso por garantía de la orden <a href="/taller/ordenes/@parent">@OrderCode.Format(parent)</a>: sin cargo de diagnóstico.</div>
+}
+else if (Model.RecentRepairOfSameSerial is int previous)
+{
+    <div class="alert alert-info">Esta serie tuvo una reparación entregada en los últimos 90 días: <a href="/taller/ordenes/@previous">@OrderCode.Format(previous)</a>. ¿Es un reingreso por garantía?</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="mb-4">
+            <h2 class="h5">Falla reportada</h2>
+            <p class="mb-1">@o.ReportedFault</p>
+            @if (o.Accessories is not null)
+            {
+                <p class="small text-body-secondary">Accesorios: @o.Accessories</p>
+            }
+        </section>
+
+        <section class="mb-4">
+            <h2 class="h5">Diagnóstico</h2>
+            @if (o.Status == OrderStatus.Diagnosing)
+            {
+                <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/diagnostico">
+                    <input type="hidden" name="rowVersion" value="@rv" />
+                    <label for="diagnosis" class="visually-hidden">Diagnóstico</label>
+                    <textarea id="diagnosis" name="diagnosis" class="form-control mb-2" rows="3" maxlength="2000">@o.Diagnosis</textarea>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Guardar diagnóstico</button>
+                </form>
+            }
+            else
+            {
+                <p>@(o.Diagnosis ?? "—")</p>
+            }
+        </section>
+
+        <section class="mb-4">
+            <h2 class="h5">Cotización</h2>
+            @{
+                if (o.Status == OrderStatus.Diagnosing) ViewData["RemoveRowVersion"] = rv;
+            }
+            <partial name="_QuoteTable" model="o" view-data="ViewData" />
+
+            @if (o.Status == OrderStatus.Diagnosing)
+            {
+                <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/cotizacion" class="row g-2 align-items-end">
+                    <input type="hidden" name="rowVersion" value="@rv" />
+                    <div class="col-md-4">
+                        <label for="line-desc" class="form-label small">Detalle</label>
+                        <input id="line-desc" name="line.Description" class="form-control form-control-sm" required maxlength="200" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="line-kind" class="form-label small">Tipo</label>
+                        <select id="line-kind" name="line.Kind" class="form-select form-select-sm">
+                            <option value="Part">Repuesto</option>
+                            <option value="Labor">Mano de obra</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label for="line-qty" class="form-label small">Cant.</label>
+                        <input id="line-qty" name="line.Quantity" type="number" min="1" max="999" value="1" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="line-price" class="form-label small">Precio (₡)</label>
+                        <input id="line-price" name="line.UnitPrice" type="number" min="0" step="0.01" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Agregar</button></div>
+                </form>
+            }
+
+            @if (o.QuoteDecision != QuoteDecision.Pending)
+            {
+                <p class="mt-3 mb-0">
+                    Cotización <strong>@Labels.Of(o.QuoteDecision).ToLowerInvariant()</strong>
+                    por @(o.QuoteDecisionChannel == DecisionChannel.Phone ? $"teléfono (registró {Model.DecidedByName})" : "la consulta web")
+                    el @o.QuoteDecidedAtUtc.Short().
+                </p>
+            }
+            else if (o.Status == OrderStatus.AwaitingApproval)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                    <span class="small">¿El cliente respondió por teléfono?</span>
+                    <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/decision" class="m-0">
+                        <input type="hidden" name="rowVersion" value="@rv" />
+                        <input type="hidden" name="approve" value="true" />
+                        <button type="submit" class="btn btn-sm btn-success">Aprobó</button>
+                    </form>
+                    <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/decision" class="m-0">
+                        <input type="hidden" name="rowVersion" value="@rv" />
+                        <input type="hidden" name="approve" value="false" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Rechazó</button>
+                    </form>
+                </div>
+            }
+        </section>
+
+        <section>
+            <h2 class="h5">Historial</h2>
+            <ol class="list-unstyled border-start ps-3">
+                @foreach (var h in Model.History)
+                {
+                    <li class="mb-2">
+                        <status-badge status="@h.To" />
+                        <span class="small text-body-secondary">@h.AtUtc.Short() · @h.ByName</span>
+                        @if (h.Note is not null)
+                        {
+                            <div class="small">@h.Note</div>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        @if (next.Count > 0)
+        {
+            <section class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 card-title">Cambiar estado</h2>
+                    <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/estado">
+                        <input type="hidden" name="rowVersion" value="@rv" />
+                        <label for="to" class="form-label small">Nuevo estado</label>
+                        <select id="to" name="to" class="form-select mb-2">
+                            @foreach (var s in next)
+                            {
+                                <option value="@s">@Labels.Of(s)</option>
+                            }
+                        </select>
+                        <label for="note" class="form-label small">Nota (obligatoria para repuestos y cancelaciones)</label>
+                        <input id="note" name="note" class="form-control mb-2" maxlength="500" />
+                        <button type="submit" class="btn btn-primary">Cambiar</button>
+                    </form>
+                </div>
+            </section>
+        }
+
+        @if (!o.IsClosed)
+        {
+            <section class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 card-title">Técnico</h2>
+                    <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/asignar" class="d-flex gap-2">
+                        <input type="hidden" name="rowVersion" value="@rv" />
+                        <label for="technicianId" class="visually-hidden">Técnico</label>
+                        <select id="technicianId" name="technicianId" class="form-select">
+                            <option value="">Sin asignar</option>
+                            @foreach (var t in Model.Technicians)
+                            {
+                                <option value="@t.Id" selected="@(t.Id == o.AssignedToId)">@t.FullName</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary">Asignar</button>
+                    </form>
+                    @if (o.AssignedToId is not null && !Model.Technicians.Any(t => t.Id == o.AssignedToId))
+                    {
+                        <p class="small text-body-secondary mt-2 mb-0">Asignada a @Model.AssignedName (desactivado).</p>
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5 card-title">Pagos</h2>
+                <dl class="row small mb-2">
+                    <dt class="col-7 fw-normal">A cobrar</dt><dd class="col-5 text-end mb-0">@o.AmountDue.Colones()</dd>
+                    <dt class="col-7 fw-normal">Pagado</dt><dd class="col-5 text-end mb-0">@o.Paid.Colones()</dd>
+                    <dt class="col-7">Saldo</dt><dd class="col-5 text-end fw-semibold mb-0">@o.Balance.Colones()</dd>
+                </dl>
+                @if (o.AmountDue == 0 && o.QuoteDecision == QuoteDecision.Pending && o.DiagnosisFee > 0)
+                {
+                    <p class="small text-body-secondary">El cargo de diagnóstico (@o.DiagnosisFee.Colones()) se cobra desde que empieza el diagnóstico si no se aprueba la reparación.</p>
+                }
+                @if (Model.Payments.Count > 0)
+                {
+                    <ul class="list-unstyled small">
+                        @foreach (var p in Model.Payments)
+                        {
+                            <li>@p.AtUtc.Day() · @Labels.Of(p.Kind) · @Labels.Of(p.Method) · <strong>@p.Amount.Colones()</strong> <span class="text-body-secondary">(@p.ReceivedBy)</span></li>
+                        }
+                    </ul>
+                }
+                @if (o.Status is not (OrderStatus.Delivered or OrderStatus.Abandoned))
+                {
+                    <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/pagos" class="row g-2 align-items-end">
+                        <input type="hidden" name="rowVersion" value="@rv" />
+                        <div class="col-6">
+                            <label for="pay-kind" class="form-label small">Concepto</label>
+                            <select id="pay-kind" name="payment.Kind" class="form-select form-select-sm">
+                                @foreach (var k in Enum.GetValues<PaymentKind>())
+                                {
+                                    <option value="@k">@Labels.Of(k)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="pay-method" class="form-label small">Medio</label>
+                            <select id="pay-method" name="payment.Method" class="form-select form-select-sm">
+                                @foreach (var m in Enum.GetValues<PaymentMethod>())
+                                {
+                                    <option value="@m">@Labels.Of(m)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-8">
+                            <label for="pay-amount" class="form-label small">Monto (₡)</label>
+                            <input id="pay-amount" name="payment.Amount" type="number" min="0.01" step="0.01" class="form-control form-control-sm" required
+                                   value="@(o.Balance > 0 ? o.Balance.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" />
+                        </div>
+                        <div class="col-4"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Registrar</button></div>
+                    </form>
+                }
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-body">
+                <h2 class="h5 card-title">Consulta del cliente</h2>
+                <p class="small mb-2">El cliente consulta su equipo con el código <strong>@o.Code</strong> y el PIN impreso en su comprobante.</p>
+                <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/pin" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Generar PIN nuevo</button>
+                </form>
+                @if (o.IsUnderWarranty(now))
+                {
+                    <hr />
+                    <p class="small mb-2">En garantía hasta el @o.DeliveredAtUtc!.Value.AddDays(o.WarrantyDays!.Value).Day().</p>
+                    <a href="/taller/ordenes/nueva?telefono=@o.Customer.Phone&amp;garantia=@o.Code" class="btn btn-sm btn-outline-primary">Recibir por garantía</a>
+                }
+            </div>
+        </section>
+    </div>
+</div>

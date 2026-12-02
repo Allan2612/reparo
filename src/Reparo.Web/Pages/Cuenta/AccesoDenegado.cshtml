@@ -1,0 +1,9 @@
+@page "/cuenta/acceso-denegado"
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+@{
+    ViewData["Title"] = "Acceso denegado";
+}
+
+<h1 class="h3">Acceso denegado</h1>
+<p>Su cuenta no tiene permiso para ver esta página. Si cree que es un error, hable con la administración del taller.</p>
+<a href="/taller" class="btn btn-outline-primary">Volver al taller</a>

@@ -1,0 +1,27 @@
+@model List<Reparo.Web.Areas.Taller.Controllers.DashboardController.StatusCount>
+@{
+    ViewData["Title"] = "Panel";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 m-0">Panel</h1>
+    <div class="d-flex gap-2">
+        <a href="/taller/ordenes/nueva" class="btn btn-primary">Recibir equipo</a>
+        <a href="/taller/ordenes?abiertas=true" class="btn btn-outline-secondary">Órdenes abiertas</a>
+    </div>
+</div>
+
+<h2 class="h6 text-body-secondary text-uppercase">Órdenes por estado</h2>
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4">
+    @foreach (var s in Model)
+    {
+        <div class="col">
+            <a class="card h-100 text-decoration-none @(s.IsOpen ? "" : "bg-body-tertiary")" href="/taller/ordenes?estado=@s.Code">
+                <div class="card-body">
+                    <div class="small text-body-secondary">@s.Name</div>
+                    <div class="fs-3 fw-semibold">@s.Count</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>

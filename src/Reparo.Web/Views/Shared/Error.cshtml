@@ -1,11 +1,13 @@
 @model ErrorViewModel
 @{
-    ViewData["Title"] = "Algo salió mal";
+    var (title, text) = Model.Message;
+    ViewData["Title"] = title;
 }
 
-<h1 class="h3">Algo salió mal</h1>
-<p>No pudimos completar la solicitud. Intente de nuevo en un momento.</p>
-@if (Model.ShowRequestId)
+<h1 class="h3">@title</h1>
+<p>@text</p>
+@if (Model.StatusCode >= 500 && !string.IsNullOrEmpty(Model.RequestId))
 {
     <p class="text-body-secondary small">Si el problema sigue, indique este código al taller: <code>@Model.RequestId</code></p>
 }
+<a href="/" class="btn btn-outline-primary">Ir al inicio</a>

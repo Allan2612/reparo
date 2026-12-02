@@ -1,3 +1,7 @@
+@using Reparo.Web.Data
+@{
+    var staff = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Technician);
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9,27 +13,55 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
     <a class="visually-hidden-focusable" href="#contenido">Saltar al contenido</a>
-    <header>
-        <nav class="navbar navbar-expand-sm bg-body border-bottom" aria-label="Principal">
+    <header class="d-print-none">
+        <nav class="navbar navbar-expand-md bg-body border-bottom" aria-label="Principal">
             <div class="container">
-                <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">Reparo</a>
+                <a class="navbar-brand fw-semibold" href="@(staff ? "/taller" : "/")">Reparo</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
                         aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="menu">
                     <ul class="navbar-nav me-auto">
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Consultar mi equipo</a></li>
+                        @if (staff)
+                        {
+                            <li class="nav-item"><a class="nav-link" href="/taller">Panel</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/taller/ordenes">Órdenes</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/taller/ordenes/nueva">Recibir equipo</a></li>
+                            <li class="nav-item">@await Component.InvokeAsync("MyOrders")</li>
+                            @if (User.IsInRole(Roles.Admin))
+                            {
+                                <li class="nav-item"><a class="nav-link" href="/taller/usuarios">Usuarios</a></li>
+                            }
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link" href="/">Consultar mi equipo</a></li>
+                        }
                     </ul>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="d-flex align-items-center gap-2">
+                            <a class="nav-link small text-body-secondary" href="/cuenta/contrasena" title="Cambiar contraseña">@User.FullName()</a>
+                            <form method="post" asp-antiforgery="true" action="/cuenta/salir" class="m-0">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Salir</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="btn btn-sm btn-outline-primary" href="/cuenta/entrar">Personal del taller</a>
+                    }
                 </div>
             </div>
         </nav>
     </header>
     <main id="contenido" class="container py-4 flex-grow-1">
+        <partial name="_Alerts" />
         @RenderBody()
     </main>
-    <footer class="border-top py-3 text-body-secondary small">
-        <div class="container">Reparo · órdenes de servicio para talleres de reparación</div>
+    <footer class="border-top py-3 text-body-secondary small d-print-none">
+        <div class="container">Reparo · órdenes de servicio para talleres de reparación · datos ficticios</div>
     </footer>
     <script src="~/lib/jquery/jquery.min.js"></script>
     <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>

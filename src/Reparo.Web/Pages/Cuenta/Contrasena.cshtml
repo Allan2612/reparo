@@ -1,0 +1,38 @@
+@page "/cuenta/contrasena"
+@model Reparo.Web.Pages.Cuenta.ContrasenaModel
+@{
+    ViewData["Title"] = "Cambiar contraseña";
+}
+
+<div class="row justify-content-center">
+    <div class="col-sm-8 col-md-5">
+        <h1 class="h3 mb-3">Cambiar contraseña</h1>
+        @if (Model.Changed)
+        {
+            <div class="alert alert-success" role="status">Listo: su contraseña cambió. Las otras sesiones abiertas se cerraron.</div>
+        }
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+            <div class="mb-3">
+                <label asp-for="Input.Current" class="form-label"></label>
+                <input asp-for="Input.Current" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Input.Current" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.New" class="form-label"></label>
+                <input asp-for="Input.New" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Input.New" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Confirm" class="form-label"></label>
+                <input asp-for="Input.Confirm" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Input.Confirm" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Cambiar</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
