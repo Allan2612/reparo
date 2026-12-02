@@ -68,10 +68,12 @@ Remove-Item $Bundle
 
 Step "3. Permisos mínimos para $PoolIdentity"
 Invoke-Sql $Database @"
-IF DATABASE_PRINCIPAL_ID(@user) IS NULL EXEC (N'CREATE USER ' + QUOTENAME(@user) + N' FOR LOGIN ' + QUOTENAME(@user));
-EXEC (N'ALTER ROLE db_datareader ADD MEMBER ' + QUOTENAME(@user));
-EXEC (N'ALTER ROLE db_datawriter ADD MEMBER ' + QUOTENAME(@user));
-EXEC (N'GRANT EXECUTE ON dbo.AnonymizeInactiveCustomers TO ' + QUOTENAME(@user));
+DECLARE @name nvarchar(300) = QUOTENAME(@user), @sql nvarchar(max) = N'';
+IF DATABASE_PRINCIPAL_ID(@user) IS NULL SET @sql = N'CREATE USER ' + @name + N' FOR LOGIN ' + @name + N';';
+SET @sql += N'ALTER ROLE db_datareader ADD MEMBER ' + @name + N';'
+          + N'ALTER ROLE db_datawriter ADD MEMBER ' + @name + N';'
+          + N'GRANT EXECUTE ON dbo.AnonymizeInactiveCustomers TO ' + @name + N';';
+EXEC sp_executesql @sql;
 "@ @{ "@user" = $PoolIdentity } | Out-Null
 Write-Host "Lectura, escritura y ejecución del procedimiento; no es db_owner."
 

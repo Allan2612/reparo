@@ -80,7 +80,13 @@ Set-ItemProperty $pool -Name processModel.loadUserProfile -Value $true   # Data 
 Set-ItemProperty $pool -Name processModel.setProfileEnvironment -Value $true
 Set-ItemProperty $pool -Name processModel.maxProcesses -Value 1          # the rate limiter lives in memory
 Set-ItemProperty $pool -Name startMode -Value "AlwaysRunning"
-Write-Host "Listo."
+if ((Get-WebAppPoolState -Name $PoolName).Value -ne "Started") { Start-WebAppPool -Name $PoolName }
+# The pool's virtual account SID is S-1-5-82 + the SHA-1 of its lower-case name. Using the SID works even
+# before Windows can resolve the name "IIS APPPOOL\Reparo" (right after IIS is installed it often cannot).
+$nameBytes = [System.Text.Encoding]::Unicode.GetBytes($PoolName.ToLowerInvariant())
+$sha1 = [System.Security.Cryptography.SHA1]::Create().ComputeHash($nameBytes)
+$PoolSid = New-Object System.Security.Principal.SecurityIdentifier ("S-1-5-82-" + ((0..4 | ForEach-Object { [BitConverter]::ToUInt32($sha1, $_ * 4) }) -join "-"))
+Write-Host "Listo (SID $PoolSid)."
 
 Step "4. Carpetas"
 $releases = Join-Path $Root "releases"
@@ -93,10 +99,12 @@ if (-not (Test-Path (Join-Path $placeholder "index.html"))) {
 $acl = New-Object System.Security.AccessControl.DirectorySecurity
 $acl.SetAccessRuleProtection($true, $false)
 $inherit = [System.Security.AccessControl.InheritanceFlags]"ContainerInherit, ObjectInherit"
-foreach ($who in "BUILTIN\Administrators", "NT AUTHORITY\SYSTEM") {
+# Well-known SIDs (Administrators, SYSTEM): their names change with the Windows language.
+foreach ($sid in "S-1-5-32-544", "S-1-5-18") {
+    $who = New-Object System.Security.Principal.SecurityIdentifier $sid
     $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($who, "FullControl", $inherit, "None", "Allow")))
 }
-$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($PoolIdentity, "ReadAndExecute", $inherit, "None", "Allow")))
+$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($PoolSid, "ReadAndExecute", $inherit, "None", "Allow")))
 Set-Acl $Root $acl
 Get-ChildItem $Root -Recurse | ForEach-Object { $_.SetAccessControl($_.GetAccessControl()) } # re-apply inheritance
 Write-Host "$Root (lectura para $PoolIdentity)."
@@ -123,7 +131,7 @@ Step "6. Inicio de sesión de SQL Server para $PoolIdentity"
 $connection = New-Object System.Data.SqlClient.SqlConnection "Server=$SqlServer;Database=master;Integrated Security=true;TrustServerCertificate=true"
 $connection.Open()
 $command = $connection.CreateCommand()
-$command.CommandText = "IF SUSER_ID(@login) IS NULL EXEC (N'CREATE LOGIN ' + QUOTENAME(@login) + N' FROM WINDOWS');"
+$command.CommandText = "IF SUSER_ID(@login) IS NULL BEGIN DECLARE @sql nvarchar(max) = N'CREATE LOGIN ' + QUOTENAME(@login) + N' FROM WINDOWS'; EXEC sp_executesql @sql; END"
 [void]$command.Parameters.AddWithValue("@login", $PoolIdentity)
 [void]$command.ExecuteNonQuery()
 $connection.Close()

@@ -22,7 +22,7 @@ constraints, and reports that use every common kind of SQL query.*
 - [x] Fase 2: cuentas y área del taller
 - [x] Fase 3: consulta pública con PIN y comprobantes
 - [x] Fase 4: reportes (todos los tipos de consulta SQL)
-- [ ] Fase 5: publicación en IIS (scripts listos; falta probarlos en IIS)
+- [x] Fase 5: publicación en IIS
 - [ ] Fase 6: demo pública y caso de estudio
 
 ## Consultas SQL
