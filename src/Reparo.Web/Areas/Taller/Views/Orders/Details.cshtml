@@ -3,7 +3,7 @@
     var o = Model.Order;
     ViewData["Title"] = o.Code;
     var rv = Model.RowVersion;
-    var now = DateTime.UtcNow;
+    var now = Model.NowUtc;
     var isAdmin = User.IsInRole(Roles.Admin);
     var next = o.NextStatuses();
     bool Can(OrderStatus s) => next.Contains(s) && (s != OrderStatus.Abandoned || isAdmin);
@@ -47,9 +47,9 @@
     </div>
     <div class="actions">
         <a href="/taller/ordenes/@o.Id/comprobante" class="btn btn-quiet" hx-boost="false" target="_blank"><icon name="printer" /> Comprobante</a>
-        <div class="dropdown">
-            <button class="btn btn-quiet btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones"><icon name="dots-three" /></button>
-            <ul class="dropdown-menu dropdown-menu-end">
+        <details class="menu">
+            <summary class="btn btn-quiet btn-icon" aria-label="Más acciones" title="Más acciones"><icon name="dots-three" /></summary>
+            <ul class="dropdown-menu menu-list">
                 <li>
                     <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/pin" class="m-0" hx-confirm="El PIN anterior dejará de funcionar. ¿Generar uno nuevo?">
                         <button type="submit" class="dropdown-item"><icon name="key" /> Generar PIN nuevo</button>
@@ -77,7 +77,7 @@
                     <li><button type="button" class="dropdown-item danger" data-open="dlg-cancel"><icon name="x-circle" /> Cancelar la orden</button></li>
                 }
             </ul>
-        </div>
+        </details>
     </div>
 </div>
 
@@ -94,107 +94,45 @@ else if (Model.RecentRepairOfSameSerial is int previous)
     <partial name="_Progress" model="progress" />
 </section>
 
-@* The one thing to do next, by status. *@
-@switch (o.Status)
-{
-    case OrderStatus.Received:
-        <div class="next-action mb-4">
-            <div class="what"><icon name="play" /><div><h2>Empezar el diagnóstico</h2><p>Revise el equipo y escriba qué tiene. Desde ese momento se cobra el diagnóstico si no se aprueba la reparación.</p></div></div>
-            <div class="actions">@await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, OrderStatus.Diagnosing, "Empezar diagnóstico", "btn-primary", Icon: "play"))</div>
-        </div>
-        break;
-    case OrderStatus.Diagnosing:
-        var ready = !string.IsNullOrWhiteSpace(o.Diagnosis) && o.QuoteLines.Count > 0;
-        <div class="next-action mb-4">
-            <div class="what"><icon name="note-pencil" /><div><h2>Diagnóstico y cotización</h2><p>@(ready ? "Todo listo: envíe la cotización para que el cliente la apruebe." : "Escriba el diagnóstico y agregue al menos una línea a la cotización.")</p></div></div>
-            <div class="actions">
-                @if (ready)
-                {
-                    @await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, OrderStatus.AwaitingApproval, $"Enviar cotización ({o.Total.Colones()})", "btn-primary"))
-                }
-                else
-                {
-                    <button type="button" class="btn btn-primary" disabled>Enviar cotización</button>
-                }
-            </div>
-        </div>
-        break;
-    case OrderStatus.AwaitingApproval when o.QuoteDecision == QuoteDecision.Pending:
-        <div class="next-action waiting mb-4">
-            <div class="what"><icon name="hourglass-medium" /><div><h2>Esperando la respuesta del cliente</h2><p>Puede responder desde la consulta web con su PIN. Si llama, registre aquí lo que dijo.</p></div></div>
-            <div class="actions">
-                <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/decision" class="m-0">
-                    <input type="hidden" name="rowVersion" value="@rv" />
-                    <input type="hidden" name="approve" value="true" />
-                    <button type="submit" class="btn btn-primary"><icon name="phone" /> Aprobó por teléfono</button>
-                </form>
-                <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/decision" class="m-0" hx-confirm="Se registrará que el cliente rechazó la reparación por teléfono. El equipo se devuelve sin reparar y se cobra el diagnóstico.">
-                    <input type="hidden" name="rowVersion" value="@rv" />
-                    <input type="hidden" name="approve" value="false" />
-                    <button type="submit" class="btn btn-quiet">Rechazó</button>
-                </form>
-            </div>
-        </div>
-        break;
-    case OrderStatus.AwaitingApproval when o.QuoteDecision == QuoteDecision.Approved:
-        <div class="next-action mb-4">
-            <div class="what"><icon name="check-circle" /><div><h2>El cliente aprobó la reparación</h2><p>@(o.QuoteDecisionChannel == DecisionChannel.Phone ? $"Por teléfono (registró {Model.DecidedByName})" : "Desde la consulta web") · @o.QuoteDecidedAtUtc.Short()</p></div></div>
-            <div class="actions">@await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, OrderStatus.InRepair, "Empezar reparación", "btn-primary", Icon: "wrench"))</div>
-        </div>
-        break;
-    case OrderStatus.AwaitingApproval:
-        <div class="next-action closed mb-4">
-            <div class="what"><icon name="x-circle" /><div><h2>El cliente rechazó la reparación</h2><p>Deje el equipo listo para retirar. Se cobra el diagnóstico (@o.DiagnosisFee.Colones()).</p></div></div>
-            <div class="actions">@await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, OrderStatus.Ready, "Listo para retirar (sin reparar)", "btn-primary", Icon: "storefront"))</div>
-        </div>
-        break;
-    case OrderStatus.InRepair:
-        <div class="next-action mb-4">
-            <div class="what"><icon name="wrench" /><div><h2>En reparación</h2><p>Cuando termine, márquelo listo para que el cliente lo vea en la consulta.</p></div></div>
-            <div class="actions">
-                <button type="button" class="btn btn-quiet" data-open="dlg-parts"><icon name="package" /> Esperando repuestos</button>
-                @await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, OrderStatus.Ready, "Listo para retirar", "btn-primary", Icon: "check"))
-            </div>
-        </div>
-        break;
-    case OrderStatus.WaitingForParts:
-        <div class="next-action waiting mb-4">
-            <div class="what"><icon name="package" /><div><h2>Esperando repuestos</h2><p>@(lastNote ?? "Cuando llegue el repuesto, siga con la reparación.")</p></div></div>
-            <div class="actions">@await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, OrderStatus.InRepair, "Llegó el repuesto", "btn-primary", Icon: "wrench"))</div>
-        </div>
-        break;
-    case OrderStatus.Ready when o.Balance > 0:
-        <div class="next-action mb-4">
-            <div class="what"><icon name="hand-coins" /><div><h2>Cobrar @o.Balance.Colones() y entregar</h2><p>Registre el pago; después se habilita la entrega.</p></div></div>
-            <div class="actions">
-                <button type="button" class="btn btn-primary" data-open="dlg-pay"><icon name="currency-circle-dollar" /> Registrar pago</button>
-                <button type="button" class="btn btn-quiet" disabled>Entregar</button>
-            </div>
-        </div>
-        break;
-    case OrderStatus.Ready:
-        <div class="next-action mb-4">
-            <div class="what"><icon name="storefront" /><div><h2>Listo para retirar</h2><p>Pagado por completo. Entréguelo cuando venga el cliente con su comprobante.</p></div></div>
-            <div class="actions">@await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, OrderStatus.Delivered, "Entregar al cliente", Icon: "check", Confirm: "Se registrará la entrega y empieza a correr la garantía."))</div>
-        </div>
-        break;
-    case OrderStatus.Delivered:
-        <div class="next-action closed mb-4">
-            <div class="what"><icon name="check-circle" /><div><h2>Entregado el @o.DeliveredAtUtc.Short()</h2><p>@(o.WarrantyDays > 0 ? $"Garantía de {o.WarrantyDays} días, hasta el {o.DeliveredAtUtc!.Value.AddDays(o.WarrantyDays.Value).Day()}." : "Se devolvió sin reparar: no tiene garantía.")</p></div></div>
-            <div class="actions">
-                @if (o.IsUnderWarranty(now))
-                {
-                    <a class="btn btn-quiet" href="/taller/ordenes/nueva?telefono=@o.Customer.Phone&amp;garantia=@o.Code"><icon name="shield-check" /> Recibir por garantía</a>
-                }
-            </div>
-        </div>
-        break;
-    default:
-        <div class="next-action stopped mb-4">
-            <div class="what"><icon name="x-circle" /><div><h2>@Labels.Of(o.Status)</h2><p>@(lastNote ?? "La orden está cerrada.")</p></div></div>
-        </div>
-        break;
+@* The one thing to do next (Models/NextStep.cs decides; this only draws it). *@
+@{
+    var step = Model.NextStep;
+    var tone = step.Tone switch { StepTone.Waiting => "waiting", StepTone.Closed => "closed", StepTone.Stopped => "stopped", _ => "" };
 }
+<div class="next-action @tone mb-4">
+    <div class="what"><icon name="@step.Icon" /><div><h2>@step.Title</h2><p>@step.Text</p></div></div>
+    @if (step.Actions.Count > 0)
+    {
+        <div class="actions">
+            @foreach (var action in step.Actions)
+            {
+                var css = action.Primary ? "btn-primary" : "btn-quiet";
+                switch (action)
+                {
+                    case MoveTo move:
+                        @await Html.PartialAsync("_StatusButton", new StatusButton(o.Id, rv, move.To, move.Text, css, move.Icon, move.Confirm))
+                        break;
+                    case AnswerQuote answer:
+                        <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/decision" class="m-0" hx-confirm="@answer.Confirm">
+                            <input type="hidden" name="rowVersion" value="@rv" />
+                            <input type="hidden" name="approve" value="@(answer.Approve ? "true" : "false")" />
+                            <button type="submit" class="btn @css"><icon name="@answer.Icon" /> @answer.Text</button>
+                        </form>
+                        break;
+                    case OpenDialog dialog:
+                        <button type="button" class="btn @css" data-open="@dialog.DialogId"><icon name="@dialog.Icon" /> @dialog.Text</button>
+                        break;
+                    case GoTo link:
+                        <a class="btn btn-quiet" href="@link.Href"><icon name="@link.Icon" /> @link.Text</a>
+                        break;
+                    case NotYet later:
+                        <button type="button" class="btn btn-quiet" disabled>@later.Text</button>
+                        break;
+                }
+            }
+        </div>
+    }
+</div>
 
 <div class="grid-2">
     <div class="stack">
@@ -411,7 +349,7 @@ else if (Model.RecentRepairOfSameSerial is int previous)
 
 @if (Can(OrderStatus.WaitingForParts))
 {
-    <dialog id="dlg-parts" class="sheet" aria-labelledby="dlg-parts-title">
+    <dialog id="@NextStep.PartsDialog" class="sheet" aria-labelledby="dlg-parts-title">
         <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/estado">
             <input type="hidden" name="rowVersion" value="@rv" />
             <input type="hidden" name="to" value="WaitingForParts" />
@@ -432,7 +370,7 @@ else if (Model.RecentRepairOfSameSerial is int previous)
 @if (canPay)
 {
     var suggestedKind = o.QuoteDecision == QuoteDecision.Approved ? PaymentKind.Final : o.DiagnosisStarted ? PaymentKind.DiagnosisFee : PaymentKind.Deposit;
-    <dialog id="dlg-pay" class="sheet" aria-labelledby="dlg-pay-title">
+    <dialog id="@NextStep.PayDialog" class="sheet" aria-labelledby="dlg-pay-title">
         <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/pagos">
             <input type="hidden" name="rowVersion" value="@rv" />
             <div class="sheet-body stack-sm">

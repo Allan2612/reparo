@@ -17,7 +17,7 @@
         <form method="post" asp-antiforgery="true" action="/taller/reportes/mantenimiento/abandonos" class="m-0" hx-confirm="@($"Se marcarán {Model.AbandonCandidates} órdenes como abandonadas.")">
             <button type="submit" class="btn btn-quiet btn-sm" disabled="@(Model.AbandonCandidates == 0)">Marcar como abandonadas</button>
         </form>
-        <span class="tag tag-mono align-self-start">NOT EXISTS + dominio</span>
+        <span class="tag tag-mono align-self-start">Reglas del dominio</span>
     </section>
 
     <section class="report-card">

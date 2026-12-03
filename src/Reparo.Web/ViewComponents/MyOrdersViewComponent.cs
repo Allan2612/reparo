@@ -13,7 +13,7 @@ public sealed class MyOrdersViewComponent(ReparoDbContext db) : ViewComponent
         var userId = UserClaimsPrincipal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         var count = userId is null ? 0 : await db.ServiceOrders.CountAsync(o =>
             o.AssignedToId == userId
-            && o.Status != OrderStatus.Delivered && o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Abandoned);
+            && !ServiceOrder.ClosedStatuses.Contains(o.Status));
         return View((count, current));
     }
 }

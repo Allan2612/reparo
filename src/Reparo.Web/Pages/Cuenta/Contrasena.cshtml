@@ -49,7 +49,7 @@
     <aside class="stack">
         <section class="panel panel-pad" aria-label="Su cuenta">
             <div class="d-flex align-items-center gap-3">
-                <span class="avatar avatar-lg avatar-accent">@OrderProgress.Initials(User.FullName())</span>
+                <span class="avatar avatar-lg avatar-accent">@PersonName.Initials(User.FullName())</span>
                 <div class="grow">
                     <div class="fw-semibold">@User.FullName()</div>
                     <div class="small muted"><span class="mono">@User.Identity?.Name</span> · @(isAdmin ? "Administración" : "Técnico")</div>

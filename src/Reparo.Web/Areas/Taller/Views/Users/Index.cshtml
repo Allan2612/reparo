@@ -17,7 +17,7 @@
             @foreach (var u in Model.Users)
             {
                 <li class="row-item @(u.IsActive ? "" : "muted")">
-                    <span class="avatar @(u.IsActive ? "" : "opacity-50")">@OrderProgress.Initials(u.FullName)</span>
+                    <span class="avatar @(u.IsActive ? "" : "opacity-50")">@PersonName.Initials(u.FullName)</span>
                     <span class="grow">
                         <span class="cell-main">@u.FullName</span>
                         <span class="cell-sub"><span class="mono">@u.UserName</span> · @(u.Role == Roles.Admin ? "Administración" : "Técnico") · @u.OpenOrders abiertas</span>

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Reparo.Web.Data;
 using Reparo.Web.Domain;
+using Reparo.Web.Infrastructure;
 
 namespace Reparo.Web.Controllers;
 
@@ -16,7 +17,7 @@ namespace Reparo.Web.Controllers;
 [AllowAnonymous]
 [EnableRateLimiting("lookup")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)] // pages carry the PIN in hidden fields
-public sealed class TrackingController(ReparoDbContext db, TimeProvider clock) : Controller
+public sealed class TrackingController(ReparoDbContext db, TrackingGate gate, TimeProvider clock) : Controller
 {
     private const string NotFoundMessage = "No encontramos una orden con ese código y PIN. Revise el comprobante.";
     private const string LockedMessage = "La consulta de esta orden está bloqueada por varios intentos fallidos. Intente mañana o llame al taller.";
@@ -92,7 +93,8 @@ public sealed class TrackingController(ReparoDbContext db, TimeProvider clock) :
 
     /// <summary>
     /// One query for "code does not exist" and "wrong PIN", with the same message and similar timing, so the
-    /// page does not tell which one it was. Failed attempts are saved (they only touch TrackingAccesses).
+    /// page does not tell which one it was. Each attempt first takes a slot in the database (TrackingGate),
+    /// so parallel guesses still stop at the limit.
     /// </summary>
     private async Task<(ServiceOrder? Order, string? Error)> VerifyAsync(LookupInput input, CancellationToken ct)
     {
@@ -108,12 +110,14 @@ public sealed class TrackingController(ReparoDbContext db, TimeProvider clock) :
             TrackingAccess.SpendVerificationTime(input.Pin);
             return (null, NotFoundMessage);
         }
-        if (order.Tracking.IsLocked(Now)) return (null, LockedMessage);
+        if (!await gate.TryTakeAttemptAsync(order.Id, Now, ct)) return (null, LockedMessage);
 
-        var ok = order.Tracking.Verify(input.Pin, Now);
-        await db.SaveChangesAsync(ct);
-        if (ok) return (order, null);
-        return (null, order.Tracking.IsLocked(Now) ? LockedMessage : NotFoundMessage);
+        if (order.Tracking.Matches(input.Pin))
+        {
+            await gate.ResetAsync(order.Id, ct);
+            return (order, null);
+        }
+        return (null, await gate.LockIfExhaustedAsync(order.Id, Now, ct) ? LockedMessage : NotFoundMessage);
     }
 
     private ViewResult LookupFailed(LookupInput input, string error)
@@ -128,7 +132,7 @@ public sealed class TrackingController(ReparoDbContext db, TimeProvider clock) :
     {
         Lookup = input,
         Order = order,
-        FirstName = order.Customer.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "",
+        FirstName = PersonName.First(order.Customer.Name),
         Steps = [.. order.History.OrderBy(h => h.AtUtc).ThenBy(h => h.Id).Select(h => new TrackingStep(h.To, h.AtUtc))],
         Message = message,
         Error = error,

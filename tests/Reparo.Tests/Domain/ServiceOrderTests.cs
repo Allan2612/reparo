@@ -180,7 +180,8 @@ public class ServiceOrderTests
     public void Abandoned_only_after_ninety_days_ready()
     {
         var o = OrderAt(OrderStatus.Ready);
-        var readyAt = o.EnteredCurrentStatusAtUtc();
+        var readyAt = o.StatusChangedAtUtc;
+        Assert.Equal(o.History.Last().AtUtc, readyAt);
 
         Assert.Throws<DomainException>(() => o.ChangeStatus(OrderStatus.Abandoned, Tech, readyAt.AddDays(89)));
         o.ChangeStatus(OrderStatus.Abandoned, Tech, readyAt.AddDays(90));

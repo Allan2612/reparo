@@ -38,7 +38,6 @@ public sealed class UsersController(ReparoDbContext db, UserManager<StaffUser> u
 
     public sealed record UsersPage(IReadOnlyList<UserRow> Users, NewUserInput NewUser);
 
-    private static readonly OrderStatus[] Closed = [OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Abandoned];
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(new UsersPage(await LoadAsync(ct), new NewUserInput()));
@@ -86,7 +85,7 @@ public sealed class UsersController(ReparoDbContext db, UserManager<StaffUser> u
         // Bulk update (ExecuteUpdate): only the assignment, never the status, so no history is skipped.
         var now = clock.GetUtcNow().UtcDateTime;
         var released = await db.ServiceOrders
-            .Where(o => o.AssignedToId == id && !Closed.Contains(o.Status))
+            .Where(o => o.AssignedToId == id && !ServiceOrder.ClosedStatuses.Contains(o.Status))
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.AssignedToId, (string?)null).SetProperty(o => o.UpdatedAtUtc, now), ct);
 
         TempData["Ok"] = $"{user.FullName} quedó desactivado; {released} órdenes abiertas quedaron sin técnico.";
@@ -113,6 +112,6 @@ public sealed class UsersController(ReparoDbContext db, UserManager<StaffUser> u
          join r in db.Roles on ur.RoleId equals r.Id
          orderby u.IsActive descending, u.FullName
          select new UserRow(u.Id, u.UserName!, u.FullName, r.Name!, u.IsActive,
-             db.ServiceOrders.Count(o => o.AssignedToId == u.Id && !Closed.Contains(o.Status))))
+             db.ServiceOrders.Count(o => o.AssignedToId == u.Id && !ServiceOrder.ClosedStatuses.Contains(o.Status))))
         .ToListAsync(ct);
 }

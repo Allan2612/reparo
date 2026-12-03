@@ -36,7 +36,7 @@
                 {
                     <li>
                         <a class="row-item" href="/taller/clientes/@c.Id">
-                            <span class="avatar">@OrderProgress.Initials(c.Name)</span>
+                            <span class="avatar">@PersonName.Initials(c.Name)</span>
                             <span class="grow"><span class="cell-main truncate">@c.Name</span><span class="cell-sub num">@c.Phone</span></span>
                             <span class="text-end small muted d-none d-sm-block">@c.Orders @(c.Orders == 1 ? "orden" : "órdenes")<span class="cell-sub">última @c.LastOrderUtc.Day()</span></span>
                             <icon name="arrow-right" class="chev" />
@@ -67,7 +67,7 @@ else
                 {
                     <li>
                         <a class="row-item" href="/taller/clientes/@c.Id">
-                            <span class="avatar">@OrderProgress.Initials(c.Name)</span>
+                            <span class="avatar">@PersonName.Initials(c.Name)</span>
                             <span class="grow"><span class="cell-main">@c.Name</span><span class="cell-sub num">@c.Phone</span></span>
                             <icon name="arrow-right" class="chev" />
                         </a>

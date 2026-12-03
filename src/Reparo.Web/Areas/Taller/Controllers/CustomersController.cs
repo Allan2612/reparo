@@ -7,21 +7,21 @@ using Reparo.Web.Data;
 namespace Reparo.Web.Areas.Taller.Controllers;
 
 [Route("taller/clientes")]
-public sealed class CustomersController(ReparoDbContext db, ReportQueries reports) : TallerController
+public sealed class CustomersController(ReparoDbContext db, CustomerQueries customers) : TallerController
 {
-    public sealed record SearchPage(string? Q, IReadOnlyList<ReportQueries.CustomerMatch> Matches, string? Sql, IReadOnlyList<RecentCustomer> Recent);
+    public sealed record SearchPage(string? Q, IReadOnlyList<CustomerQueries.CustomerMatch> Matches, string? Sql, IReadOnlyList<RecentCustomer> Recent);
 
     public sealed record RecentCustomer(int Id, string Name, string Phone, int Orders, DateTime LastOrderUtc);
 
     public sealed record CustomerPage(int Id, string Name, string Phone, string? Email, IReadOnlyList<OrderRow> Orders,
-        IReadOnlyList<ReportQueries.TimelineRow> Timeline, string TimelineSql);
+        IReadOnlyList<CustomerQueries.TimelineRow> Timeline, string TimelineSql);
 
     /// <summary>Find a customer by name, phone or a device's serial number (UNION of the three searches).</summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(string? q, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2) return View(new SearchPage(q, [], null, await RecentAsync(ct)));
-        var (matches, sql) = await reports.FindCustomersAsync(q, ct);
+        var (matches, sql) = await customers.FindCustomersAsync(q, ct);
         return View(new SearchPage(q, matches, sql, []));
     }
 
@@ -45,9 +45,9 @@ public sealed class CustomersController(ReparoDbContext db, ReportQueries report
             .LeftJoin(db.Users, o => o.AssignedToId, u => u.Id, (o, u) => new { o, Tech = u == null ? null : u.FullName })
             .OrderByDescending(x => x.o.CreatedAtUtc)
             .Select(x => new OrderRow(x.o.Id, customer.Name, id, x.o.DeviceType + " " + x.o.Brand + " " + x.o.Model,
-                x.o.Status, x.Tech, x.o.CreatedAtUtc, null))
+                x.o.Status, x.Tech, x.o.CreatedAtUtc, x.o.StatusChangedAtUtc))
             .ToListAsync(ct);
-        var (timeline, sql) = await reports.CustomerTimelineAsync(id, ct);
+        var (timeline, sql) = await customers.CustomerTimelineAsync(id, ct);
 
         return View(new CustomerPage(customer.Id, customer.Name, customer.Phone, customer.Email, orders, timeline, sql));
     }

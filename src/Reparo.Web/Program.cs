@@ -67,8 +67,11 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = lookupLimit, Window = TimeSpan.FromMinutes(10) }));
 });
 
+builder.Services.AddScoped<TrackingGate>();
 builder.Services.AddScoped<Reparo.Web.Areas.Taller.Queries.OrderListQuery>();
 builder.Services.AddScoped<Reparo.Web.Areas.Taller.Queries.ReportQueries>();
+builder.Services.AddScoped<Reparo.Web.Areas.Taller.Queries.CustomerQueries>();
+builder.Services.AddScoped<Reparo.Web.Areas.Taller.Queries.WarrantyChainQuery>();
 builder.Services.AddHealthChecks().AddDbContextCheck<ReparoDbContext>();
 builder.Services.AddControllersWithViews(o =>
 {

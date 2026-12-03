@@ -19,9 +19,15 @@
       button.setAttribute("aria-pressed", String(button.getAttribute("data-theme-set") === choice)));
   }
 
+  // <details class="menu"> closes when clicking anywhere else, like a dropdown.
+  function closeMenus(except) {
+    document.querySelectorAll("details.menu[open]").forEach((menu) => { if (menu !== except) menu.open = false; });
+  }
+
   document.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    closeMenus(target.closest("details.menu"));
 
     const themeButton = target.closest("[data-theme-set]");
     if (themeButton) {
@@ -49,7 +55,7 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setMenu(false);
+    if (event.key === "Escape") { setMenu(false); closeMenus(null); }
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? "");
     if (event.key === "/" && !typing) {
       const search = $("#global-search");

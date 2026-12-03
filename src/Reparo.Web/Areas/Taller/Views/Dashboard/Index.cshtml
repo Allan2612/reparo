@@ -1,10 +1,11 @@
 @model Reparo.Web.Areas.Taller.Controllers.DashboardController.DashboardModel
 @{
     ViewData["Title"] = "Panel";
-    var firstName = User.FullName().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-    var hour = DateTime.UtcNow.ToCostaRica().Hour;
+    var firstName = PersonName.First(User.FullName());
+    var localNow = Clock.GetUtcNow().UtcDateTime.ToCostaRica();
+    var hour = localNow.Hour;
     var greeting = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
-    var todayText = DateTime.UtcNow.ToCostaRica().ToString("dddd d 'de' MMMM", CostaRicaTime.Culture);
+    var todayText = localNow.ToString("dddd d 'de' MMMM", CostaRicaTime.Culture);
     var Today = char.ToUpper(todayText[0], CostaRicaTime.Culture) + todayText[1..];
     var open = Model.Statuses.Where(s => s.IsOpen).ToList();
     var closed = Model.Statuses.Where(s => !s.IsOpen).ToList();
@@ -120,7 +121,7 @@
                     var status = Enum.Parse<OrderStatus>(a.Status);
                     <li>
                         <a class="row-item" href="/taller/ordenes/@a.OrderId">
-                            <span class="avatar">@OrderProgress.Initials(a.Customer)</span>
+                            <span class="avatar">@PersonName.Initials(a.Customer)</span>
                             <span class="grow">
                                 <span class="cell-main truncate">@a.Customer</span>
                                 <span class="cell-sub truncate">@OrderCode.Format(a.OrderId) · @a.ByName · @a.AtUtc.Short()</span>

@@ -19,13 +19,3 @@ public sealed class StaffClaimsFactory(UserManager<StaffUser> users, RoleManager
         return identity;
     }
 }
-
-public static class StaffPrincipal
-{
-    public static Actor ToActor(this ClaimsPrincipal user) => new(
-        user.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("Sin sesión."),
-        user.FullName());
-
-    public static string FullName(this ClaimsPrincipal user) =>
-        user.FindFirstValue(StaffClaimsFactory.FullNameClaim) ?? user.Identity?.Name ?? "";
-}

@@ -9,7 +9,7 @@ using Reparo.Web.Infrastructure;
 namespace Reparo.Web.Areas.Taller.Controllers;
 
 [Route("taller/ordenes")]
-public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, ReportQueries reports, TimeProvider clock) : TallerController
+public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, WarrantyChainQuery warrantyChain, TimeProvider clock) : TallerController
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -67,7 +67,12 @@ public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, Re
             }
             else
             {
-                customer.Update(input.CustomerName, input.Phone, input.Email ?? customer.Email);
+                // The phone already belongs to a customer: keep their name (a relative may bring the device with
+                // the same phone, and renaming would rewrite every past order). Only fill in a missing email.
+                if (customer.Email is null && !string.IsNullOrWhiteSpace(input.Email))
+                    customer.Update(customer.Name, customer.Phone, input.Email);
+                if (!string.Equals(customer.Name, input.CustomerName.Trim(), StringComparison.OrdinalIgnoreCase))
+                    TempData["Info"] = $"Ese teléfono ya era de {customer.Name}; la orden quedó a su nombre. Si es otra persona, use otro teléfono.";
             }
 
             order = new ServiceOrder(customer, new DeviceInfo(input.DeviceType, input.Brand, input.Model, input.SerialNumber),
@@ -108,10 +113,15 @@ public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, Re
 
         // Recursive CTE over ParentOrderId, only when this order is part of a warranty chain.
         var inChain = order.ParentOrderId is not null || await db.ServiceOrders.AnyAsync(c => c.ParentOrderId == order.Id, ct);
-        var (chain, chainSql) = inChain ? await reports.WarrantyChainAsync(order.Id, ct) : ([], null);
+        var (chain, chainSql) = inChain ? await warrantyChain.WarrantyChainAsync(order.Id, ct) : ([], null);
+
+        var decidedBy = order.QuoteDecidedById is null ? null : names.GetValueOrDefault(order.QuoteDecidedById);
+        var lastNote = order.History.OrderBy(h => h.AtUtc).ThenBy(h => h.Id).LastOrDefault()?.Note;
 
         return View(new OrderDetails
         {
+            NextStep = NextStep.For(order, decidedBy, lastNote, Now),
+            NowUtc = Now,
             WarrantyChain = chain,
             WarrantyChainSql = chainSql,
             Order = order,
@@ -119,7 +129,7 @@ public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, Re
             Payments = [.. order.Payments.OrderBy(p => p.AtUtc).Select(p => new PaymentRow(p.Kind, p.Method, p.Amount, p.AtUtc, names.GetValueOrDefault(p.ReceivedById, "?")))],
             Technicians = await ActiveTechniciansAsync(ct),
             AssignedName = order.AssignedToId is null ? null : names.GetValueOrDefault(order.AssignedToId),
-            DecidedByName = order.QuoteDecidedById is null ? null : names.GetValueOrDefault(order.QuoteDecidedById),
+            DecidedByName = decidedBy,
             RecentRepairOfSameSerial = recentRepair,
         });
     }
@@ -203,7 +213,7 @@ public sealed class OrdersController(ReparoDbContext db, OrderListQuery list, Re
     private async Task<IActionResult> Change(int id, byte[] rowVersion, Action<ServiceOrder> change, string ok)
     {
         var order = await db.ServiceOrders
-            .Include(o => o.QuoteLines).Include(o => o.Payments).Include(o => o.History)
+            .Include(o => o.QuoteLines).Include(o => o.Payments)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == id);
         if (order is null) return NotFound();

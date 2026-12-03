@@ -33,6 +33,8 @@ public sealed class ReportsFixture : IAsyncLifetime
     public Dictionary<string, Customer> Customers { get; } = [];
 
     public ReportQueries Reports(ReparoDbContext db) => new(db, Clock);
+    public static CustomerQueries CustomerQueriesFor(ReparoDbContext db) => new(db);
+    public static WarrantyChainQuery WarrantyChainFor(ReparoDbContext db) => new(db);
 
     public async ValueTask InitializeAsync()
     {

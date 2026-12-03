@@ -34,14 +34,14 @@ public sealed class ReportsController(ReparoDbContext db, ReportQueries reports,
         View(new MaintenanceModel(await AbandonCandidates().CountAsync(ct), await OldPins().CountAsync(ct), RetentionYears));
 
     /// <summary>
-    /// Orders ready for more than 90 days, found with NOT EXISTS, then marked one by one through the domain
-    /// (never a bulk status UPDATE: each one needs its history line).
+    /// Orders ready for more than 90 days, marked one by one through the domain (never a bulk status UPDATE:
+    /// each one needs its history line).
     /// </summary>
     [HttpPost("mantenimiento/abandonos")]
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> MarkAbandoned(CancellationToken ct)
     {
-        var orders = await AbandonCandidates().Include(o => o.History).Include(o => o.QuoteLines).Include(o => o.Payments)
+        var orders = await AbandonCandidates().Include(o => o.QuoteLines).Include(o => o.Payments)
             .AsSplitQuery().ToListAsync(ct);
         foreach (var order in orders)
             order.ChangeStatus(OrderStatus.Abandoned, User.ToActor(), Now, "Sin retirar después de 90 días");
@@ -74,15 +74,14 @@ public sealed class ReportsController(ReparoDbContext db, ReportQueries reports,
     private IQueryable<ServiceOrder> AbandonCandidates()
     {
         var cutoff = Now - ServiceOrder.AbandonAfter;
-        return db.ServiceOrders.Where(o => o.Status == OrderStatus.Ready
-            && !db.StatusChanges.Any(h => h.ServiceOrderId == o.Id && h.AtUtc > cutoff));
+        return db.ServiceOrders.Where(o => o.Status == OrderStatus.Ready && o.StatusChangedAtUtc <= cutoff);
     }
 
     private IQueryable<TrackingAccess> OldPins()
     {
         var cutoff = Now - ServiceOrder.TrackingClosesAfter;
         return db.TrackingAccesses.Where(t => db.ServiceOrders.Any(o => o.Id == t.ServiceOrderId
-            && (o.Status == OrderStatus.Delivered || o.Status == OrderStatus.Cancelled || o.Status == OrderStatus.Abandoned)
+            && ServiceOrder.ClosedStatuses.Contains(o.Status)
             && o.UpdatedAtUtc < cutoff));
     }
 }

@@ -154,7 +154,7 @@ public class ReportQueriesTests(ReportsFixture data) : IClassFixture<ReportsFixt
     public async Task Warranty_chain_finds_the_original_and_its_returns_from_any_link(string from)
     {
         await using var db = data.Database.CreateContext();
-        var (rows, sql) = await data.Reports(db).WarrantyChainAsync(data.Orders[from].Id, Ct);
+        var (rows, sql) = await ReportsFixture.WarrantyChainFor(db).WarrantyChainAsync(data.Orders[from].Id, Ct);
 
         Assert.Equal([(data.Orders["O3"].Id, 0), (data.Orders["O6"].Id, 1)], rows.Select(x => (x.Id, x.Depth)));
         Assert.Contains("UNION ALL", sql);
@@ -164,7 +164,7 @@ public class ReportQueriesTests(ReportsFixture data) : IClassFixture<ReportsFixt
     public async Task Customer_timeline_merges_status_changes_and_payments_newest_first()
     {
         await using var db = data.Database.CreateContext();
-        var (rows, _) = await data.Reports(db).CustomerTimelineAsync(data.Customers["luis"].Id, Ct);
+        var (rows, _) = await ReportsFixture.CustomerQueriesFor(db).CustomerTimelineAsync(data.Customers["luis"].Id, Ct);
 
         Assert.Equal(6 + 4 + 1, rows.Count); // O4: 6 changes, O5: 4 changes, O4: 1 payment
         Assert.Single(rows, x => x.Kind == "Pago" && x.Detail == "Efectivo" && x.Amount == 33900m);
@@ -178,7 +178,7 @@ public class ReportQueriesTests(ReportsFixture data) : IClassFixture<ReportsFixt
     public async Task Customer_search_matches_name_phone_or_serial_without_duplicates(string q, string expected)
     {
         await using var db = data.Database.CreateContext();
-        var (rows, sql) = await data.Reports(db).FindCustomersAsync(q, Ct);
+        var (rows, sql) = await ReportsFixture.CustomerQueriesFor(db).FindCustomersAsync(q, Ct);
 
         Assert.Equal([expected], rows.Select(x => x.Name));
         Assert.Contains("UNION", sql);
@@ -193,7 +193,7 @@ public class ReportQueriesTests(ReportsFixture data) : IClassFixture<ReportsFixt
     public async Task Customer_search_treats_quotes_and_like_wildcards_as_plain_text(string q)
     {
         await using var db = data.Database.CreateContext();
-        var (rows, _) = await data.Reports(db).FindCustomersAsync(q, Ct);
+        var (rows, _) = await ReportsFixture.CustomerQueriesFor(db).FindCustomersAsync(q, Ct);
 
         Assert.Empty(rows);
         Assert.Equal(3, await db.Customers.CountAsync(Ct));

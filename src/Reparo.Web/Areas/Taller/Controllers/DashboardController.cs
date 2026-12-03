@@ -18,7 +18,6 @@ public sealed class DashboardController(ReparoDbContext db, ReportQueries report
         IReadOnlyList<ReportQueries.CashRow> Cash,
         IReadOnlyList<ReportQueries.LatestActivityRow> Activity);
 
-    private static readonly OrderStatus[] Closed = [OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Abandoned];
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -39,8 +38,8 @@ public sealed class DashboardController(ReparoDbContext db, ReportQueries report
             await StatusCountsAsync(ct),
             toCollect?.Count ?? 0, toCollect?.Sum ?? 0m,
             await db.ServiceOrders.CountAsync(o => o.Status == OrderStatus.AwaitingApproval && o.QuoteDecision == QuoteDecision.Pending, ct),
-            await db.ServiceOrders.CountAsync(o => !Closed.Contains(o.Status) && !db.StatusChanges.Any(h => h.ServiceOrderId == o.Id && h.AtUtc >= stalledCutoff), ct),
-            me is null ? 0 : await db.ServiceOrders.CountAsync(o => o.AssignedToId == me && !Closed.Contains(o.Status), ct),
+            await db.ServiceOrders.CountAsync(o => !ServiceOrder.ClosedStatuses.Contains(o.Status) && !db.StatusChanges.Any(h => h.ServiceOrderId == o.Id && h.AtUtc >= stalledCutoff), ct),
+            me is null ? 0 : await db.ServiceOrders.CountAsync(o => o.AssignedToId == me && !ServiceOrder.ClosedStatuses.Contains(o.Status), ct),
             (await reports.CashRowsAsync(14, ct)).Rows,
             (await reports.LatestActivityRowsAsync(8, ct)).Rows);
         return View(model);

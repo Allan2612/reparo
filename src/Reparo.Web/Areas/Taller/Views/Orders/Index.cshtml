@@ -14,7 +14,7 @@
         return "/taller/ordenes" + (parts.Count > 0 ? "?" + string.Join("&", parts) : "");
     }
     var allSelected = f.Estado.Count == 0 && !f.Abiertas;
-    var now = DateTime.UtcNow;
+    var now = Clock.GetUtcNow().UtcDateTime;
     var filtered = !string.IsNullOrWhiteSpace(f.Q) || f.Estado.Count > 0 || f.Abiertas || f.Mias;
 }
 
@@ -73,12 +73,12 @@
                 <tbody>
                     @foreach (var o in Model.Rows)
                     {
-                        var days = o.InStatusSinceUtc is { } since ? (int)(now - since).TotalDays : 0;
+                        var days = (int)(now - o.InStatusSinceUtc).TotalDays;
                         <tr class="row-link">
                             <td><a href="/taller/ordenes/@o.Id" class="code-link stretch">@o.Code</a></td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <span class="avatar d-none d-sm-inline-grid">@OrderProgress.Initials(o.CustomerName)</span>
+                                    <span class="avatar d-none d-sm-inline-grid">@PersonName.Initials(o.CustomerName)</span>
                                     <span>
                                         <span class="cell-main">@o.CustomerName</span>
                                         <span class="cell-sub d-md-none">@o.Device</span>
@@ -88,7 +88,7 @@
                             <td class="d-none d-md-table-cell">@o.Device</td>
                             <td>
                                 <status-badge status="@o.Status" />
-                                @if (days >= 1 && o.Status is not (OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned))
+                                @if (days >= 1 && !ServiceOrder.IsClosedStatus(o.Status))
                                 {
                                     <span class="cell-sub @(days >= 7 ? "text-danger" : "")">hace @days @(days == 1 ? "día" : "días")</span>
                                 }
@@ -106,6 +106,6 @@
 @if (Model.Pages > 1)
 {
     <div class="mt-3">
-        <partial name="_Pager" model="(f.Pagina, Model.Pages, (Func<int, string>)(p => Url(pagina: p)))" />
+        <partial name="_Pager" model="(Model.Page, Model.Pages, (Func<int, string>)(p => Url(pagina: p)))" />
     </div>
 }

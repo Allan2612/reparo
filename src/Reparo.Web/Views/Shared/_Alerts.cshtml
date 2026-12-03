@@ -6,3 +6,7 @@
 {
     <div class="flash flash-ok" role="status"><icon name="check-circle" /><div>@ok</div></div>
 }
+@if (TempData["Info"] is string info)
+{
+    <div class="flash flash-info" role="status"><icon name="info" /><div>@info</div></div>
+}

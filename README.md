@@ -33,15 +33,15 @@ escrito a mano va siempre parametrizado (cadenas interpoladas que EF Core convie
 
 | Tipo | Dónde | Archivo |
 |------|-------|---------|
-| `INNER JOIN`, subconsulta correlacionada, paginación `OFFSET`/`FETCH` | Lista de órdenes | [OrderListQuery.cs](src/Reparo.Web/Areas/Taller/Queries/OrderListQuery.cs) |
+| `INNER JOIN`, paginación `OFFSET`/`FETCH` | Lista de órdenes | [OrderListQuery.cs](src/Reparo.Web/Areas/Taller/Queries/OrderListQuery.cs) |
 | `LEFT JOIN` (`LeftJoin` de .NET 10) | Carga por técnico | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
 | `RIGHT JOIN` (`RightJoin` de .NET 10) | Panel y órdenes por estado | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
 | `GROUP BY` + `HAVING` | Fallas repetidas; rechazo de cotizaciones por tipo de equipo | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
 | Subconsulta en `WHERE` (`AVG`) | Mejores clientes | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
-| `EXISTS` / `NOT EXISTS` | Aviso de garantía en la orden / órdenes estancadas y abandonos | [OrdersController.cs](src/Reparo.Web/Areas/Taller/Controllers/OrdersController.cs), [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
-| `UNION` / `UNION ALL` | Búsqueda de clientes / línea de tiempo del cliente | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
+| `EXISTS` / `NOT EXISTS` + subconsulta correlacionada | Aviso de garantía en la orden / órdenes estancadas, con la fecha de su último cambio | [OrdersController.cs](src/Reparo.Web/Areas/Taller/Controllers/OrdersController.cs), [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
+| `UNION` / `UNION ALL` | Búsqueda de clientes / línea de tiempo del cliente | [CustomerQueries.cs](src/Reparo.Web/Areas/Taller/Queries/CustomerQueries.cs) |
 | `ROW_NUMBER()`, `LAG()`, `PERCENTILE_CONT`, `SUM() OVER` | Último movimiento, cuellos de botella, tiempos de reparación, caja | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
-| CTE recursivo | Cadena de reingresos por garantía | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
+| CTE recursivo | Cadena de reingresos por garantía | [WarrantyChainQuery.cs](src/Reparo.Web/Areas/Taller/Queries/WarrantyChainQuery.cs) |
 | CTE + `GENERATE_SERIES` | Caja de 30 días, con los días sin ingresos en 0 | [ReportQueries.cs](src/Reparo.Web/Areas/Taller/Queries/ReportQueries.cs) |
 | Vista | `v_OrderBalances`: saldo de cada orden | [migración](src/Reparo.Web/Data/Migrations/20261202185617_BalancesViewAndPrivacyProcedure.cs) |
 | Procedimiento almacenado con parámetro `OUTPUT` | Anonimizar clientes inactivos (Ley 8968) | [migración](src/Reparo.Web/Data/Migrations/20261202185617_BalancesViewAndPrivacyProcedure.cs), [ReportsController.cs](src/Reparo.Web/Areas/Taller/Controllers/ReportsController.cs) |
@@ -102,9 +102,11 @@ paquete que se publica.
 dotnet test
 ```
 
-Unitarias del dominio, de integración contra SQL Server (restricciones, concurrencia, cada reporte
-con datos conocidos y con entradas como `O'Brien'--`) y HTTP con `WebApplicationFactory` (acceso,
-antifalsificación, concurrencia entre dos formularios, consulta pública). Las de integración crean
+Unitarias del dominio y del "siguiente paso" de cada orden; de integración contra SQL Server
+(restricciones, concurrencia, el límite de intentos del PIN con peticiones en paralelo, cada reporte con
+datos conocidos y con entradas como `O'Brien'--`); y HTTP con `WebApplicationFactory` (acceso,
+antifalsificación, concurrencia entre dos formularios, consulta pública y que cada pantalla abra con
+órdenes en todos los estados). Las de integración crean
 una base temporal a partir de las migraciones y la borran al terminar. Para usar otro servidor,
 defina `REPARO_TEST_DB` con una cadena de conexión sin `Database`.
 

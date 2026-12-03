@@ -773,3 +773,12 @@ body.loading .bar-top { opacity: 1; animation: load 1.2s var(--ease) infinite; }
 /* ---------- Sign out ---------- */
 
 .nav-side .logout:hover, .nav-side .logout:focus-visible { background: var(--danger-soft); color: var(--danger-text); }
+
+/* ---------- Menu (native <details>, no JavaScript library) ---------- */
+
+.menu { position: relative; }
+.menu > summary { list-style: none; cursor: pointer; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu .menu-list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1040; min-width: 15rem; margin: 0; }
+.menu[open] .menu-list { display: block; animation: pop 160ms var(--ease); }
+.menu[open] > summary { background: var(--gray-100); }

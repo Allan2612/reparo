@@ -38,7 +38,7 @@ public class DatabaseTests(TestDatabase database) : IClassFixture<TestDatabase>
         Assert.Equal(16950m, loaded.Total);
         Assert.Equal(0m, loaded.Balance);
         Assert.Equal(6, loaded.History.Count);
-        Assert.True(loaded.Tracking!.Verify(pin, T0));
+        Assert.True(loaded.Tracking!.Matches(pin));
         Assert.NotEmpty(loaded.RowVersion);
     }
 

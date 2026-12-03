@@ -2,13 +2,13 @@
 @{
     ViewData["Title"] = Model.Name;
     var paid = Model.Timeline.Where(t => t.Amount is not null).Sum(t => t.Amount!.Value);
-    var open = Model.Orders.Count(o => o.Status is not (OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned));
+    var open = Model.Orders.Count(o => !ServiceOrder.IsClosedStatus(o.Status));
 }
 
 <a class="crumb" href="/taller/clientes"><icon name="arrow-left" /> Clientes</a>
 <div class="page-head">
     <div class="d-flex align-items-center gap-3">
-        <span class="avatar avatar-lg avatar-accent">@OrderProgress.Initials(Model.Name)</span>
+        <span class="avatar avatar-lg avatar-accent">@PersonName.Initials(Model.Name)</span>
         <div>
             <h1>@Model.Name</h1>
             <p class="m-0"><icon name="phone" /> <span class="num">@Model.Phone</span>@(Model.Email is null ? "" : " · " + Model.Email)</p>

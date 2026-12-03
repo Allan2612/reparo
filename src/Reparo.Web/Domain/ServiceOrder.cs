@@ -12,6 +12,11 @@ public class ServiceOrder
     public static readonly TimeSpan AbandonAfter = TimeSpan.FromDays(90);
     public static readonly TimeSpan TrackingClosesAfter = TimeSpan.FromDays(30);
 
+    /// <summary>The statuses that end an order. The one place this rule lives (SQL in migrations and raw queries repeats it by name).</summary>
+    public static readonly OrderStatus[] ClosedStatuses = [OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Abandoned];
+
+    public static bool IsClosedStatus(OrderStatus status) => Array.IndexOf(ClosedStatuses, status) >= 0;
+
     private static readonly Dictionary<OrderStatus, OrderStatus[]> Transitions = new()
     {
         [OrderStatus.Received] = [OrderStatus.Diagnosing, OrderStatus.Cancelled],
@@ -37,6 +42,9 @@ public class ServiceOrder
     public string? Diagnosis { get; private set; }
 
     public OrderStatus Status { get; private set; }
+
+    /// <summary>When the order entered its current status. Stored, so rules about time in a status do not depend on the history being loaded.</summary>
+    public DateTime StatusChangedAtUtc { get; private set; }
 
     /// <summary>Charged when the quote is rejected or the order is cancelled after diagnosis. Tax included.</summary>
     public decimal DiagnosisFee { get; private set; }
@@ -89,7 +97,7 @@ public class ServiceOrder
     public decimal Paid => _payments.Sum(p => p.Amount);
     public decimal Balance => AmountDue - Paid;
 
-    public bool IsClosed => Status is OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned;
+    public bool IsClosed => IsClosedStatus(Status);
 
     private ServiceOrder() { } // EF Core
 
@@ -116,6 +124,7 @@ public class ServiceOrder
         DiagnosisFee = diagnosisFee;
         TaxRate = CurrentTaxRate;
         Status = OrderStatus.Received;
+        StatusChangedAtUtc = nowUtc;
         CreatedAtUtc = nowUtc;
         UpdatedAtUtc = nowUtc;
         _history.Add(new StatusChange(null, OrderStatus.Received, nowUtc, by, null));
@@ -237,12 +246,13 @@ public class ServiceOrder
                 throw new DomainException("Indique el motivo en la nota.");
             case OrderStatus.Delivered when Balance > 0:
                 throw new DomainException($"Hay un saldo pendiente de ₡{Balance:N2}.");
-            case OrderStatus.Abandoned when nowUtc - EnteredCurrentStatusAtUtc() < AbandonAfter:
+            case OrderStatus.Abandoned when nowUtc - StatusChangedAtUtc < AbandonAfter:
                 throw new DomainException("Solo se marca como abandonado después de 90 días listo para retirar.");
         }
 
         _history.Add(new StatusChange(Status, to, nowUtc, by, note));
         Status = to;
+        StatusChangedAtUtc = nowUtc;
         if (to == OrderStatus.Diagnosing) DiagnosisStarted = true;
         if (to == OrderStatus.Delivered)
         {
@@ -251,9 +261,6 @@ public class ServiceOrder
         }
         Touch(nowUtc);
     }
-
-    public DateTime EnteredCurrentStatusAtUtc() =>
-        _history.Where(h => h.To == Status).Select(h => h.AtUtc).DefaultIfEmpty(CreatedAtUtc).Max();
 
     private void EnsureQuoteEditable()
     {

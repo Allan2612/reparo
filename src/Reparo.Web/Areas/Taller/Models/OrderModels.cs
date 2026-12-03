@@ -5,7 +5,7 @@ namespace Reparo.Web.Areas.Taller.Models;
 
 public sealed record OrderRow(
     int Id, string CustomerName, int CustomerId, string Device, OrderStatus Status,
-    string? Technician, DateTime CreatedAtUtc, DateTime? InStatusSinceUtc)
+    string? Technician, DateTime CreatedAtUtc, DateTime InStatusSinceUtc)
 {
     public string Code => OrderCode.Format(Id);
 }
@@ -19,10 +19,10 @@ public sealed class OrderListFilter
     public int Pagina { get; set; } = 1;
 }
 
-public sealed record OrderListPage(OrderListFilter Filter, IReadOnlyList<OrderRow> Rows, int Total, int PageSize,
+public sealed record OrderListPage(OrderListFilter Filter, IReadOnlyList<OrderRow> Rows, int Page, int Total, int PageSize,
     IReadOnlyDictionary<OrderStatus, int> Counts)
 {
-    public int OpenCount => Counts.Where(c => c.Key is not (OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned)).Sum(c => c.Value);
+    public int OpenCount => Counts.Where(c => !ServiceOrder.IsClosedStatus(c.Key)).Sum(c => c.Value);
 
     public int Pages => Math.Max(1, (int)Math.Ceiling(Total / (double)PageSize));
 }
@@ -93,13 +93,15 @@ public sealed class OrderDetails
     public required IReadOnlyList<HistoryRow> History { get; init; }
     public required IReadOnlyList<PaymentRow> Payments { get; init; }
     public required IReadOnlyList<StaffOption> Technicians { get; init; }
+    public required NextStep NextStep { get; init; }
+    public required DateTime NowUtc { get; init; }
     public string? AssignedName { get; init; }
     public string? DecidedByName { get; init; }
 
     /// <summary>Another delivered order with the same serial number, delivered in the last 90 days (EXISTS).</summary>
     public int? RecentRepairOfSameSerial { get; init; }
 
-    public IReadOnlyList<Queries.ReportQueries.ChainRow> WarrantyChain { get; init; } = [];
+    public IReadOnlyList<Queries.WarrantyChainQuery.ChainRow> WarrantyChain { get; init; } = [];
     public string? WarrantyChainSql { get; init; }
 
     public string RowVersion => Convert.ToBase64String(Order.RowVersion);

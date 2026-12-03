@@ -5,6 +5,8 @@ namespace Reparo.Web.Domain;
 /// <summary>
 /// The secret for the public lookup: a 6-character PIN printed on the receipt, stored only as a salted hash.
 /// Kept in its own table so failed public attempts never touch the order row (and its RowVersion).
+/// Counting attempts and locking happen in the database, atomically (see Data/TrackingGate.cs): counting in
+/// memory would let parallel requests each see "0 failures" and never reach the lock.
 /// </summary>
 public class TrackingAccess
 {
@@ -37,25 +39,11 @@ public class TrackingAccess
 
     public bool IsLocked(DateTime nowUtc) => LockedUntilUtc > nowUtc;
 
-    /// <summary>Checks a PIN typed by the customer. Counts failures and locks the lookup after too many.</summary>
-    public bool Verify(string? pin, DateTime nowUtc)
+    /// <summary>True when the typed PIN is this order's PIN (case and surrounding spaces ignored). No side effects.</summary>
+    public bool Matches(string? pin)
     {
-        if (IsLocked(nowUtc)) return false;
-
         var normalized = (pin ?? "").Trim().ToUpperInvariant();
-        var ok = normalized.Length == PinLength && CryptographicOperations.FixedTimeEquals(Hash(normalized, PinSalt), PinHash);
-        if (ok)
-        {
-            FailedAttempts = 0;
-            return true;
-        }
-
-        if (++FailedAttempts >= MaxFailures)
-        {
-            FailedAttempts = 0;
-            LockedUntilUtc = nowUtc + LockTime;
-        }
-        return false;
+        return normalized.Length == PinLength && CryptographicOperations.FixedTimeEquals(Hash(normalized, PinSalt), PinHash);
     }
 
     /// <summary>

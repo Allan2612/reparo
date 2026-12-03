@@ -19,6 +19,6 @@ public class OrderStatusInfo
             Code = s,
             Name = Labels.Of(s),
             SortOrder = i + 1,
-            IsOpen = s is not (OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned),
+            IsOpen = !ServiceOrder.IsClosedStatus(s),
         });
 }

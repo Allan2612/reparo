@@ -36,26 +36,15 @@ public static class OrderProgress
             if (i == 3 && rejected) state = "skipped";
             string? note = (i, order.Status) switch
             {
+                _ when i == current && stopped => Labels.Of(order.Status),
                 (2, _) when order.QuoteDecision == QuoteDecision.Approved => "Aprobada",
                 (2, _) when rejected => "Rechazada",
                 (3, OrderStatus.WaitingForParts) => "Esperando repuestos",
                 (3, _) when rejected => "Sin reparar",
-                _ when i == current && stopped => Labels.Of(order.Status),
                 _ => null,
             };
             return new Step(name, state, note);
         }).ToList();
         return (steps, stopped);
-    }
-
-    public static string Initials(string name)
-    {
-        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length switch
-        {
-            0 => "?",
-            1 => parts[0][..1].ToUpperInvariant(),
-            _ => (parts[0][..1] + parts[1][..1]).ToUpperInvariant(),
-        };
     }
 }

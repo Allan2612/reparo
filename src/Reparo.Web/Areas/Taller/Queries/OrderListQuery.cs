@@ -10,7 +10,6 @@ namespace Reparo.Web.Areas.Taller.Queries;
 /// <list type="bullet">
 /// <item>INNER JOIN Customers (every order has a customer);</item>
 /// <item>LEFT JOIN AspNetUsers for the technician (.NET 10 <c>LeftJoin</c>; unassigned orders stay);</item>
-/// <item>a correlated subquery for when the order entered its current status;</item>
 /// <item>OFFSET/FETCH paging with a stable order (newest first, then id).</item>
 /// </list>
 /// </summary>
@@ -18,7 +17,6 @@ public sealed class OrderListQuery(ReparoDbContext db)
 {
     public const int PageSize = 25;
 
-    private static readonly OrderStatus[] Closed = [OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Abandoned];
 
     public async Task<OrderListPage> RunAsync(OrderListFilter filter, string? currentUserId, CancellationToken ct)
     {
@@ -30,7 +28,7 @@ public sealed class OrderListQuery(ReparoDbContext db)
         if (filter.Estado.Count > 0)
             rows = rows.Where(x => filter.Estado.Contains(x.Order.Status));
         if (filter.Abiertas)
-            rows = rows.Where(x => !Closed.Contains(x.Order.Status));
+            rows = rows.Where(x => !ServiceOrder.ClosedStatuses.Contains(x.Order.Status));
         if (filter.Mias && currentUserId is not null)
             rows = rows.Where(x => x.Order.AssignedToId == currentUserId);
 
@@ -56,7 +54,6 @@ public sealed class OrderListQuery(ReparoDbContext db)
 
         var total = await rows.CountAsync(ct);
         var page = Math.Clamp(filter.Pagina, 1, Math.Max(1, (int)Math.Ceiling(total / (double)PageSize)));
-        filter.Pagina = page;
 
         var list = await rows
             .OrderByDescending(x => x.Order.CreatedAtUtc).ThenByDescending(x => x.Order.Id)
@@ -69,12 +66,12 @@ public sealed class OrderListQuery(ReparoDbContext db)
                 x.Order.Status,
                 x.Technician,
                 x.Order.CreatedAtUtc,
-                db.StatusChanges.Where(h => h.ServiceOrderId == x.Order.Id && h.To == x.Order.Status).Max(h => (DateTime?)h.AtUtc)))
+                x.Order.StatusChangedAtUtc))
             .ToListAsync(ct);
 
         // Totals per status for the filter chips (GROUP BY over every order, not just this page).
         var counts = await db.ServiceOrders.GroupBy(o => o.Status).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
 
-        return new OrderListPage(filter, list, total, PageSize, counts);
+        return new OrderListPage(filter, list, page, total, PageSize, counts);
     }
 }

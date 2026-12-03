@@ -176,6 +176,34 @@ public class StaffAreaTests(ReparoApp app) : IClassFixture<ReparoApp>
     }
 
     [Fact]
+    public async Task Reception_with_a_known_phone_keeps_the_customer_name_and_says_so()
+    {
+        var reception = await app.SignedInAs("admin1");
+        var phone = "7" + Random.Shared.Next(1000000, 9999999);
+        await using (var db = app.Database.CreateContext())
+        {
+            db.Customers.Add(new Customer("Ana Original", phone));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var response = await reception.PostForm("/taller/ordenes/nueva", "/taller/ordenes/nueva", new()
+        {
+            ["Phone"] = phone,
+            ["CustomerName"] = "Luis Hijo",
+            ["DeviceType"] = "Celular",
+            ["Brand"] = "Samsung",
+            ["Model"] = "A15",
+            ["ReportedFault"] = "No carga",
+            ["DiagnosisFee"] = "5000",
+        });
+
+        var details = await reception.GetStringAsync(response.Headers.Location, Ct);
+        Assert.Contains("ya era de Ana Original", details);
+        await using var check = app.Database.CreateContext();
+        Assert.Equal("Ana Original", (await check.Customers.SingleAsync(c => c.Phone == phone, Ct)).Name);
+    }
+
+    [Fact]
     public async Task Deactivating_a_technician_releases_their_open_orders()
     {
         var id = await CreateOrderAsync(OrderStatus.Diagnosing, technician: "tecnico2");

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Reparo.Web.Data;
 using Reparo.Web.Domain;
@@ -17,7 +16,7 @@ public sealed record ReportRow(string? Href, string[] Cells);
 /// SQL written here, always as interpolated strings that EF Core turns into parameters, never concatenated.
 /// Each report keeps the SQL it ran so the page can show it ("Ver SQL").
 /// </summary>
-public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock)
+public sealed class ReportQueries(ReparoDbContext db, TimeProvider clock)
 {
     public static readonly IReadOnlyList<(string Slug, string Title, string Technique, string Question)> All =
     [
@@ -34,7 +33,6 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
         ("caja", "Caja de 30 días", "CTE + GENERATE_SERIES + SUM() OVER", "Ingresos por día con acumulado, incluidos los días sin pagos."),
     ];
 
-    private static readonly OrderStatus[] Closed = [OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Abandoned];
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private static string N(decimal d) => d.ToString("N2", CostaRicaTime.Culture);
     private static string N(double d) => d.ToString("N1", CostaRicaTime.Culture);
@@ -65,7 +63,7 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
                           where r.Name == Roles.Technician
                           select u;
         var query = technicians
-            .LeftJoin(db.ServiceOrders.Where(o => !Closed.Contains(o.Status)), u => u.Id, o => o.AssignedToId,
+            .LeftJoin(db.ServiceOrders.Where(o => !ServiceOrder.ClosedStatuses.Contains(o.Status)), u => u.Id, o => o.AssignedToId,
                 (u, o) => new { u.FullName, u.IsActive, OrderId = o == null ? (int?)null : o.Id, Status = o == null ? (OrderStatus?)null : o.Status })
             .GroupBy(x => new { x.FullName, x.IsActive })
             .Select(g => new
@@ -163,7 +161,7 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
     {
         var cutoff = Now.AddDays(-7);
         var query = db.ServiceOrders
-            .Where(o => !Closed.Contains(o.Status) && !db.StatusChanges.Any(h => h.ServiceOrderId == o.Id && h.AtUtc >= cutoff))
+            .Where(o => !ServiceOrder.ClosedStatuses.Contains(o.Status) && !db.StatusChanges.Any(h => h.ServiceOrderId == o.Id && h.AtUtc >= cutoff))
             .Join(db.Customers, o => o.CustomerId, c => c.Id, (o, c) => new
             {
                 o.Id,
@@ -231,12 +229,12 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
             FROM ranked AS r
             JOIN dbo.ServiceOrders AS o ON o.Id = r.ServiceOrderId
             JOIN dbo.Customers AS c ON c.Id = o.CustomerId
-            WHERE r.rn = 1 AND o.Status NOT IN (N'Delivered', N'Cancelled', N'Abandoned')
+            WHERE r.rn = 1 AND o.Status NOT IN (N'Delivered', N'Cancelled', N'Abandoned') -- ServiceOrder.ClosedStatuses
             ORDER BY r.AtUtc DESC
             """;
         var rows = await db.Database.SqlQuery<LatestActivityRow>(sql).ToListAsync(ct);
         foreach (var r in rows) r.AtUtc = DateTime.SpecifyKind(r.AtUtc, DateTimeKind.Utc);
-        return (rows, Show(sql));
+        return (rows, SqlText.Show(sql));
     }
 
     public sealed class BottleneckRow
@@ -270,7 +268,7 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
         return new("Cuellos de botella", "¿Cuánto tiempo pasan las órdenes en cada estado? (últimos 90 días)", "LAG() + CTE",
             ["Estado", "Veces", "Promedio (horas)", "Máximo (horas)"], [false, true, true, true],
             [.. rows.Select(r => new ReportRow(null, [r.Status, I(r.Times), N(r.AvgHours), N(r.MaxHours)]))],
-            Show(sql));
+            SqlText.Show(sql));
     }
 
     public sealed class RepairTimeRow
@@ -299,7 +297,7 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
         return new("Tiempo de reparación por tipo de equipo", "¿Cuántos días tarda una reparación, de la recepción a la entrega? (últimos 6 meses)", "PERCENTILE_CONT",
             ["Tipo de equipo", "Entregadas", "Mediana (días)", "Promedio (días)"], [false, true, true, true],
             [.. rows.Select(r => new ReportRow(null, [r.DeviceType, I(r.Delivered), N(r.MedianDays), N(r.AvgDays)]))],
-            Show(sql));
+            SqlText.Show(sql));
     }
 
     public sealed class CashRow
@@ -348,110 +346,6 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
             ORDER BY d.Day DESC
             """;
         var rows = await db.Database.SqlQuery<CashRow>(sql).ToListAsync(ct);
-        return (rows, Show(sql));
+        return (rows, SqlText.Show(sql));
     }
-
-    public sealed class ChainRow
-    {
-        public int Id { get; set; }
-        public int? ParentOrderId { get; set; }
-        public int Depth { get; set; }
-        public string Status { get; set; } = "";
-        public DateTime CreatedAtUtc { get; set; }
-    }
-
-    /// <summary>Recursive CTE: climbs to the original order, then walks down every warranty return under it.</summary>
-    public async Task<(IReadOnlyList<ChainRow> Rows, string Sql)> WarrantyChainAsync(int orderId, CancellationToken ct)
-    {
-        FormattableString sql = $"""
-            WITH up AS (
-                SELECT o.Id, o.ParentOrderId, 0 AS Level FROM dbo.ServiceOrders AS o WHERE o.Id = {orderId}
-                UNION ALL
-                SELECT p.Id, p.ParentOrderId, up.Level + 1 FROM dbo.ServiceOrders AS p JOIN up ON p.Id = up.ParentOrderId
-            ), root AS (
-                SELECT TOP (1) Id FROM up ORDER BY Level DESC
-            ), chain AS (
-                SELECT o.Id, o.ParentOrderId, 0 AS Depth FROM dbo.ServiceOrders AS o WHERE o.Id = (SELECT Id FROM root)
-                UNION ALL
-                SELECT c.Id, c.ParentOrderId, chain.Depth + 1 FROM dbo.ServiceOrders AS c JOIN chain ON c.ParentOrderId = chain.Id
-            )
-            SELECT chain.Id, chain.ParentOrderId, chain.Depth, o.Status, o.CreatedAtUtc
-            FROM chain JOIN dbo.ServiceOrders AS o ON o.Id = chain.Id
-            ORDER BY chain.Depth, o.CreatedAtUtc
-            """;
-        var rows = await db.Database.SqlQuery<ChainRow>(sql).ToListAsync(ct);
-        return (rows, Show(sql));
-    }
-
-    public sealed class TimelineRow
-    {
-        public DateTime AtUtc { get; set; }
-        public int OrderId { get; set; }
-        public string Kind { get; set; } = "";
-        public string Detail { get; set; } = "";
-        public decimal? Amount { get; set; }
-    }
-
-    /// <summary>UNION ALL: a customer's status changes and payments in one timeline.</summary>
-    public async Task<(IReadOnlyList<TimelineRow> Rows, string Sql)> CustomerTimelineAsync(int customerId, CancellationToken ct)
-    {
-        FormattableString sql = $"""
-            SELECT h.AtUtc, o.Id AS OrderId, N'Estado' AS Kind, s.Name AS Detail, CAST(NULL AS decimal(18, 2)) AS Amount
-            FROM dbo.StatusChanges AS h
-            JOIN dbo.ServiceOrders AS o ON o.Id = h.ServiceOrderId
-            JOIN dbo.OrderStatuses AS s ON s.Code = h.[To]
-            WHERE o.CustomerId = {customerId}
-            UNION ALL
-            SELECT p.AtUtc, o.Id, N'Pago', p.Method, p.Amount
-            FROM dbo.Payments AS p
-            JOIN dbo.ServiceOrders AS o ON o.Id = p.ServiceOrderId
-            WHERE o.CustomerId = {customerId}
-            ORDER BY AtUtc DESC
-            """;
-        var rows = await db.Database.SqlQuery<TimelineRow>(sql).ToListAsync(ct);
-        foreach (var r in rows)
-        {
-            r.AtUtc = DateTime.SpecifyKind(r.AtUtc, DateTimeKind.Utc);
-            if (r.Kind == "Pago" && Enum.TryParse<PaymentMethod>(r.Detail, out var method)) r.Detail = Labels.Of(method);
-        }
-        return (rows, Show(sql));
-    }
-
-    public sealed class CustomerMatch
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = "";
-        public string Phone { get; set; } = "";
-    }
-
-    /// <summary>UNION (without duplicates): customers matching by name, by phone, or by a device's serial number.</summary>
-    public async Task<(IReadOnlyList<CustomerMatch> Rows, string Sql)> FindCustomersAsync(string text, CancellationToken ct)
-    {
-        var digits = new string(text.Where(char.IsAsciiDigit).ToArray());
-        var byName = Contains(text.Trim());
-        string? byPhone = digits.Length >= 4 ? Contains(digits) : null;
-        var bySerial = Contains(text.Trim().ToUpperInvariant());
-        FormattableString sql = $"""
-            SELECT c.Id, c.Name, c.Phone FROM dbo.Customers AS c WHERE c.Name LIKE {byName} ESCAPE N'\'
-            UNION
-            SELECT c.Id, c.Name, c.Phone FROM dbo.Customers AS c WHERE c.Phone LIKE {byPhone} ESCAPE N'\'
-            UNION
-            SELECT c.Id, c.Name, c.Phone FROM dbo.Customers AS c
-            JOIN dbo.ServiceOrders AS o ON o.CustomerId = c.Id
-            WHERE o.SerialNumber LIKE {bySerial} ESCAPE N'\'
-            ORDER BY Name
-            """;
-        var rows = await db.Database.SqlQuery<CustomerMatch>(sql).ToListAsync(ct);
-        return (rows, Show(sql));
-    }
-
-    /// <summary>A LIKE pattern for "contains", with the user's %, _ and [ taken literally.</summary>
-    private static string Contains(string text) => "%" + LikeSpecial().Replace(text, @"\$0") + "%";
-
-    [GeneratedRegex(@"[\\%_\[]")]
-    private static partial Regex LikeSpecial();
-
-    /// <summary>The SQL as it was sent: the values are parameters (@p0, @p1…), never part of the text.</summary>
-    private static string Show(FormattableString sql) =>
-        string.Format(CultureInfo.InvariantCulture, sql.Format, [.. Enumerable.Range(0, sql.ArgumentCount).Select(i => (object)$"@p{i}")]);
 }
