@@ -21,8 +21,11 @@ var connectionString = builder.Configuration.GetConnectionString("Reparo")
 builder.Services.AddDbContext<ReparoDbContext>(o => o.UseSqlServer(connectionString));
 builder.Services.AddSingleton(TimeProvider.System);
 // A fixed application name: each release goes to a new folder in IIS, and without this the key ring would
-// change with the folder and every deployment would sign everyone out.
-builder.Services.AddDataProtection().SetApplicationName("Reparo");
+// change with the folder and every deployment would sign everyone out. On shared hosting the IIS user has no
+// profile to keep the keys in, so DataProtection:Store = Database keeps them in SQL Server instead.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Reparo");
+if (builder.Configuration["DataProtection:Store"] == "Database")
+    dataProtection.PersistKeysToDbContext<ReparoDbContext>();
 
 builder.Services
     .AddIdentity<StaffUser, IdentityRole>(o =>

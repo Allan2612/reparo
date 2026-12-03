@@ -1,0 +1,19 @@
+{
+  "_instrucciones": "Copie este archivo como monsterasp.local.json (Git lo ignora) y complete con lo que muestra el panel de MonsterASP.",
+  "siteUrl": "https://SU-SUBDOMINIO.runasp.net",
+  "database": {
+    "server": "servidor LOCAL (lo usa la app en MonsterASP)",
+    "remoteServer": "servidor REMOTO (pestaña Remote access; lo usa su PC al publicar)",
+    "name": "",
+    "user": "",
+    "password": ""
+  },
+  "deploy": {
+    "method": "ftp o webdeploy",
+    "host": "",
+    "user": "",
+    "password": "",
+    "siteName": "solo para webdeploy"
+  },
+  "demoPassword": "contraseña de las cuentas de ejemplo, 12 caracteres o más"
+}

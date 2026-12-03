@@ -1,21 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="none">
   <title>Reparo</title>
-  <defs>
-    <linearGradient id="reparo-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1a8072"/>
-      <stop offset="1" stop-color="#11605a"/>
-    </linearGradient>
-    <linearGradient id="reparo-edge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
-      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="9" fill="url(#reparo-bg)"/>
-  <rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="url(#reparo-edge)"/>
-  <!-- R: stem and bowl -->
-  <path d="M9.5 24.25V8h6a5 5 0 0 1 0 10h-6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- leg: a screwdriver blade -->
-  <path d="M14.2 17.8h3.3l5.1 5.6c.4.45.38 1.15-.06 1.56l-.5.46c-.44.4-1.13.37-1.53-.08z" fill="#fff"/>
-  <!-- spark: it comes back working -->
-  <path d="M24.6 5.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#9fe3d7"/>
+  <g transform="translate(36.8, 25)">
+    <path d="M 6.00 0.00 L 112.20 0.00 A 70.20 70.20 0 0 1 135.27 136.50 L 181.60 203.40 Q 183.00 205.60 180.40 206.00 L 131.60 206.00 Q 129.80 206.00 128.80 204.50 L 85.00 142.20 L 46.00 142.20 L 46.00 200.50 A 5.50 5.50 0 0 1 40.50 206.00 L 5.50 206.00 A 5.50 5.50 0 0 1 0.00 200.50 L 0.00 101.00 C 0.00 89.50 7.50 84.00 19.50 84.00 L 73.50 84.00 C 78.60 84.00 81.40 85.90 84.40 90.00 A 36.50 36.50 0 0 0 146.90 84.40 Q 147.80 83.20 146.00 83.20 L 117.00 83.20 A 17.50 17.50 0 0 1 117.00 54.80 L 146.00 54.80 Q 147.80 54.80 146.90 53.60 A 36.50 36.50 0 0 0 84.40 48.00 C 81.40 52.10 78.60 54.00 73.50 54.00 L 19.50 54.00 C 7.50 54.00 0.00 48.50 0.00 37.00 L 0.00 6.00 A 6.00 6.00 0 0 1 6.00 0.00 Z" fill="#4DAB79" />
+  </g>
 </svg>
