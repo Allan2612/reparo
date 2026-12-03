@@ -3,31 +3,34 @@
     ViewData["Title"] = "Reportes";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 m-0">Reportes</h1>
-    @if (User.IsInRole(Roles.Admin))
-    {
-        <a href="/taller/reportes/mantenimiento" class="btn btn-outline-secondary">Mantenimiento</a>
-    }
+<div class="page-head">
+    <div>
+        <h1>Reportes</h1>
+        <p>Cada reporte responde una pregunta del taller. En cada uno, «Ver SQL» muestra la consulta exacta que se ejecutó.</p>
+    </div>
 </div>
-<p class="text-body-secondary">Cada reporte responde una pregunta del taller. En cada uno, "Ver SQL" muestra la consulta que se ejecutó.</p>
 
-<div class="list-group mb-4">
+<div class="reports-grid mb-4">
     @foreach (var r in ReportQueries.All)
     {
-        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="/taller/reportes/@r.Slug">
-            <span>@r.Title</span>
-            <span class="badge text-bg-light border font-monospace">@r.Technique</span>
+        <a class="report-card" href="/taller/reportes/@r.Slug">
+            <h2>@r.Title</h2>
+            <p>@r.Question</p>
+            <span class="tag tag-mono align-self-start">@r.Technique</span>
         </a>
     }
 </div>
 
-<h2 class="h6 text-body-secondary text-uppercase">Otras consultas en el sistema</h2>
-<ul class="small">
-    <li><strong>INNER JOIN, subconsulta correlacionada y paginación:</strong> la lista de órdenes.</li>
-    <li><strong>EXISTS:</strong> el aviso de posible garantía en el detalle de una orden.</li>
-    <li><strong>CTE recursivo:</strong> la cadena de reingresos por garantía en el detalle de una orden.</li>
-    <li><strong>UNION:</strong> la búsqueda de clientes. <strong>UNION ALL:</strong> la línea de tiempo en la ficha del cliente.</li>
-    <li><strong>Transacción explícita:</strong> la recepción de un equipo.</li>
-    <li><strong>ExecuteUpdate:</strong> desactivar un técnico libera sus órdenes. <strong>ExecuteDelete</strong> y <strong>procedimiento almacenado:</strong> en Mantenimiento.</li>
-</ul>
+<section class="panel panel-quiet">
+    <div class="panel-body">
+        <h2 class="h6 mb-2">Otras consultas dentro del sistema</h2>
+        <dl class="facts small">
+            <div><dt>INNER JOIN, subconsulta correlacionada, paginación</dt><dd>La lista de órdenes</dd></div>
+            <div><dt>EXISTS</dt><dd>El aviso de posible garantía en una orden</dd></div>
+            <div><dt>CTE recursivo</dt><dd>La cadena de reingresos por garantía</dd></div>
+            <div><dt>UNION / UNION ALL</dt><dd>La búsqueda de clientes / su línea de tiempo</dd></div>
+            <div><dt>Transacción explícita</dt><dd>La recepción de un equipo</dd></div>
+            <div><dt>ExecuteUpdate / ExecuteDelete / procedimiento</dt><dd>Usuarios y Mantenimiento</dd></div>
+        </dl>
+    </div>
+</section>

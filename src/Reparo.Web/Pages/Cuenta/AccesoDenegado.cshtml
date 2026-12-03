@@ -4,6 +4,12 @@
     ViewData["Title"] = "Acceso denegado";
 }
 
-<h1 class="h3">Acceso denegado</h1>
-<p>Su cuenta no tiene permiso para ver esta página. Si cree que es un error, hable con la administración del taller.</p>
-<a href="/taller" class="btn btn-outline-primary">Volver al taller</a>
+<div class="empty my-5">
+    <icon name="lock" class="icon-lg" />
+    <h1 class="h3 mb-1">Acceso denegado</h1>
+    <p class="mb-3">Su cuenta no tiene permiso para ver esta página. Si cree que es un error, hable con la administración del taller.</p>
+    <div class="cluster justify-content-center">
+        <a href="/taller" class="btn btn-primary">Volver al taller</a>
+        <a href="/" class="btn btn-quiet">Ir al inicio</a>
+    </div>
+</div>

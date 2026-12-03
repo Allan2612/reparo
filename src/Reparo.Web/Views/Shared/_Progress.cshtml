@@ -1,0 +1,23 @@
+@model (IReadOnlyList<OrderProgress.Step> Steps, bool Stopped)
+<ol class="progress-steps @(Model.Stopped ? "stopped" : "")">
+    @foreach (var s in Model.Steps)
+    {
+        <li class="@s.State" aria-current="@(s.State == "current" ? "step" : null)">
+            <span class="step-dot">
+                @if (s.State == "done")
+                {
+                    <icon name="check" />
+                }
+                else if (s.State == "skipped")
+                {
+                    <icon name="x" />
+                }
+            </span>
+            <span class="step-label">@s.Label</span>
+            @if (s.Note is not null)
+            {
+                <span class="step-note">@s.Note</span>
+            }
+        </li>
+    }
+</ol>

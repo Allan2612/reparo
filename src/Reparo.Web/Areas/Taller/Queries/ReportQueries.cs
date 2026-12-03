@@ -19,19 +19,19 @@ public sealed record ReportRow(string? Href, string[] Cells);
 /// </summary>
 public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock)
 {
-    public static readonly IReadOnlyList<(string Slug, string Title, string Technique)> All =
+    public static readonly IReadOnlyList<(string Slug, string Title, string Technique, string Question)> All =
     [
-        ("carga", "Carga por técnico", "LEFT JOIN"),
-        ("estados", "Órdenes por estado", "RIGHT JOIN"),
-        ("fallas-repetidas", "Fallas repetidas", "GROUP BY + HAVING"),
-        ("rechazos", "Rechazo de cotizaciones por tipo de equipo", "GROUP BY + HAVING"),
-        ("mejores-clientes", "Mejores clientes", "Subconsulta en WHERE"),
-        ("estancadas", "Órdenes estancadas", "NOT EXISTS"),
-        ("saldos", "Saldos pendientes de equipos listos", "Vista SQL"),
-        ("actividad", "Último movimiento de cada orden abierta", "ROW_NUMBER()"),
-        ("cuellos", "Cuellos de botella", "LAG() + CTE"),
-        ("tiempos", "Tiempo de reparación por tipo de equipo", "PERCENTILE_CONT"),
-        ("caja", "Caja de los últimos 30 días", "CTE + GENERATE_SERIES + SUM() OVER"),
+        ("carga", "Carga por técnico", "LEFT JOIN", "Órdenes abiertas de cada técnico, incluidos los que no tienen ninguna."),
+        ("estados", "Órdenes por estado", "RIGHT JOIN", "Cuántas órdenes hay en cada estado, aunque alguno esté vacío."),
+        ("fallas-repetidas", "Fallas repetidas", "GROUP BY + HAVING", "Marcas y modelos que llegaron 3 veces o más en 90 días."),
+        ("rechazos", "Rechazo de cotizaciones", "GROUP BY + HAVING", "En qué tipo de equipo se rechazan más las cotizaciones."),
+        ("mejores-clientes", "Mejores clientes", "Subconsulta en WHERE", "Clientes que han pagado más que el cliente promedio."),
+        ("estancadas", "Órdenes estancadas", "NOT EXISTS", "Órdenes abiertas que no se han movido en 7 días."),
+        ("saldos", "Saldos pendientes", "Vista SQL", "Equipos listos para retirar con dinero por cobrar."),
+        ("actividad", "Último movimiento", "ROW_NUMBER()", "Lo último que pasó con cada orden abierta, y quién lo hizo."),
+        ("cuellos", "Cuellos de botella", "LAG() + CTE", "Cuánto tiempo pasan las órdenes en cada estado."),
+        ("tiempos", "Tiempos de reparación", "PERCENTILE_CONT", "Mediana de días de la recepción a la entrega, por tipo de equipo."),
+        ("caja", "Caja de 30 días", "CTE + GENERATE_SERIES + SUM() OVER", "Ingresos por día con acumulado, incluidos los días sin pagos."),
     ];
 
     private static readonly OrderStatus[] Closed = [OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Abandoned];
@@ -210,13 +210,24 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
     /// <summary>ROW_NUMBER(): the latest status change of each open order.</summary>
     public async Task<ReportResult> LatestActivityAsync(CancellationToken ct)
     {
+        var (rows, sql) = await LatestActivityRowsAsync(50, ct);
+        return new("Último movimiento de cada orden abierta", "¿Qué fue lo último que pasó con cada orden abierta, y quién lo hizo?", "ROW_NUMBER()",
+            ["Orden", "Cliente", "Estado", "Cuándo", "Quién"], [false, false, false, false, false],
+            [.. rows.Select(r => new ReportRow($"/taller/ordenes/{r.OrderId}",
+                [OrderCode.Format(r.OrderId), r.Customer, Labels.Of(Enum.Parse<OrderStatus>(r.Status)), r.AtUtc.Short(), r.ByName]))],
+            sql);
+    }
+
+    /// <summary>ROW_NUMBER(): the latest change of each open order, newest first (also used by the dashboard).</summary>
+    public async Task<(IReadOnlyList<LatestActivityRow> Rows, string Sql)> LatestActivityRowsAsync(int top, CancellationToken ct)
+    {
         FormattableString sql = $"""
             WITH ranked AS (
                 SELECT h.ServiceOrderId, h.[To] AS Status, h.AtUtc, h.ByName,
                        ROW_NUMBER() OVER (PARTITION BY h.ServiceOrderId ORDER BY h.AtUtc DESC, h.Id DESC) AS rn
                 FROM dbo.StatusChanges AS h
             )
-            SELECT TOP (50) r.ServiceOrderId AS OrderId, c.Name AS Customer, r.Status, r.AtUtc, r.ByName
+            SELECT TOP ({top}) r.ServiceOrderId AS OrderId, c.Name AS Customer, r.Status, r.AtUtc, r.ByName
             FROM ranked AS r
             JOIN dbo.ServiceOrders AS o ON o.Id = r.ServiceOrderId
             JOIN dbo.Customers AS c ON c.Id = o.CustomerId
@@ -224,11 +235,8 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
             ORDER BY r.AtUtc DESC
             """;
         var rows = await db.Database.SqlQuery<LatestActivityRow>(sql).ToListAsync(ct);
-        return new("Último movimiento de cada orden abierta", "¿Qué fue lo último que pasó con cada orden abierta, y quién lo hizo?", "ROW_NUMBER()",
-            ["Orden", "Cliente", "Estado", "Cuándo", "Quién"], [false, false, false, false, false],
-            [.. rows.Select(r => new ReportRow($"/taller/ordenes/{r.OrderId}",
-                [OrderCode.Format(r.OrderId), r.Customer, Labels.Of(Enum.Parse<OrderStatus>(r.Status)), DateTime.SpecifyKind(r.AtUtc, DateTimeKind.Utc).Short(), r.ByName]))],
-            Show(sql));
+        foreach (var r in rows) r.AtUtc = DateTime.SpecifyKind(r.AtUtc, DateTimeKind.Utc);
+        return (rows, Show(sql));
     }
 
     public sealed class BottleneckRow
@@ -308,7 +316,16 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
     /// </summary>
     public async Task<ReportResult> CashAsync(CancellationToken ct)
     {
-        const int days = 30;
+        var (rows, sql) = await CashRowsAsync(30, ct);
+        return new("Caja de los últimos 30 días", "¿Cuánto entró cada día y cuánto va acumulado? (incluye los días sin pagos)", "CTE + GENERATE_SERIES + SUM() OVER",
+            ["Día", "Pagos", "Ingresos (₡)", "Acumulado (₡)"], [false, true, true, true],
+            [.. rows.Select(r => new ReportRow(null, [r.Day.ToString("ddd d MMM", CostaRicaTime.Culture), I(r.Payments), N(r.Amount), N(r.RunningTotal)]))],
+            sql);
+    }
+
+    /// <summary>The cash rows (newest day first) for the last <paramref name="days"/> Costa Rica days.</summary>
+    public async Task<(IReadOnlyList<CashRow> Rows, string Sql)> CashRowsAsync(int days, CancellationToken ct)
+    {
         var today = Now.ToCostaRica().Date;
         var firstDay = today.AddDays(-(days - 1));
         var startUtc = firstDay - CostaRicaTime.Offset;
@@ -331,10 +348,7 @@ public sealed partial class ReportQueries(ReparoDbContext db, TimeProvider clock
             ORDER BY d.Day DESC
             """;
         var rows = await db.Database.SqlQuery<CashRow>(sql).ToListAsync(ct);
-        return new("Caja de los últimos 30 días", "¿Cuánto entró cada día y cuánto va acumulado? (incluye los días sin pagos)", "CTE + GENERATE_SERIES + SUM() OVER",
-            ["Día", "Pagos", "Ingresos (₡)", "Acumulado (₡)"], [false, true, true, true],
-            [.. rows.Select(r => new ReportRow(null, [r.Day.ToString("ddd d MMM", CostaRicaTime.Culture), I(r.Payments), N(r.Amount), N(r.RunningTotal)]))],
-            Show(sql));
+        return (rows, Show(sql));
     }
 
     public sealed class ChainRow

@@ -1,0 +1,6 @@
+@model StatusButton
+<form method="post" asp-antiforgery="true" action="/taller/ordenes/@Model.Id/estado" class="m-0" hx-confirm="@Model.Confirm">
+    <input type="hidden" name="rowVersion" value="@Model.RowVersion" />
+    <input type="hidden" name="to" value="@Model.To" />
+    <button type="submit" class="btn @Model.Css"><icon name="@Model.Icon" /> @Model.Text</button>
+</form>

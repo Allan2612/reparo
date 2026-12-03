@@ -3,30 +3,52 @@
     ViewData["Title"] = "Consultar mi equipo";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <h1 class="h3">Consultar mi equipo</h1>
-        <p class="text-body-secondary">Escriba el código de su orden y el PIN que aparecen en el comprobante que recibió al dejar el equipo.</p>
-
-        <form method="post" asp-antiforgery="true" action="/consulta" class="card card-body mb-3">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <div class="mb-3">
-                <label asp-for="Codigo" class="form-label"></label>
-                <input asp-for="Codigo" class="form-control" placeholder="R-00142" autocomplete="off" autocapitalize="characters" />
-                <span asp-validation-for="Codigo" class="text-danger small"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Pin" class="form-label"></label>
-                <input asp-for="Pin" class="form-control font-monospace" autocomplete="off" autocapitalize="characters" maxlength="12" />
-                <span asp-validation-for="Pin" class="text-danger small"></span>
-            </div>
-            <button type="submit" class="btn btn-primary">Consultar</button>
-        </form>
-
-        <p class="small text-body-secondary">¿Perdió el comprobante? Llame al taller y le darán un PIN nuevo.</p>
+<section class="hero">
+    <div>
+        <h1>¿Cómo va <em>su equipo</em>?</h1>
+        <p class="lead">Vea en qué etapa está la reparación, revise la cotización y apruébela desde aquí, sin llamar ni hacer fila.</p>
+        <ul class="hero-points">
+            <li><icon name="check" /> Estado y fechas de cada etapa</li>
+            <li><icon name="check" /> Cotización con el detalle de repuestos y mano de obra</li>
+            <li><icon name="check" /> Aprobar o rechazar la reparación en un clic</li>
+        </ul>
     </div>
-</div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+    <div class="lookup-card">
+        <h2>Consultar mi equipo</h2>
+        <p class="muted small mb-3">Los datos están en el comprobante que recibió al dejar el equipo.</p>
+        <form method="post" asp-antiforgery="true" action="/consulta" class="stack-sm">
+            <div asp-validation-summary="ModelOnly" class="flash flash-error mb-0"></div>
+            <div>
+                <label asp-for="Codigo" class="form-label"></label>
+                <input asp-for="Codigo" class="form-control form-control-lg code-input" placeholder="R-00142" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+                <span asp-validation-for="Codigo"></span>
+            </div>
+            <div>
+                <label asp-for="Pin" class="form-label"></label>
+                <input asp-for="Pin" class="form-control form-control-lg pin-input" placeholder="••••••" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required />
+                <span asp-validation-for="Pin"></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-1">Consultar <icon name="arrow-right" /></button>
+        </form>
+        <p class="small muted mt-3 mb-0"><icon name="info" /> ¿Perdió el comprobante? Llame al taller y le darán un PIN nuevo.</p>
+    </div>
+</section>
+
+<section class="steps-3" aria-label="Cómo funciona">
+    <div>
+        <span class="n">1</span>
+        <h3>Deja el equipo</h3>
+        <p>Le entregamos un comprobante con el código de la orden y un PIN personal.</p>
+    </div>
+    <div>
+        <span class="n">2</span>
+        <h3>Revisa la cotización</h3>
+        <p>Cuando terminamos el diagnóstico, la cotización aparece aquí para que la apruebe o no.</p>
+    </div>
+    <div>
+        <span class="n">3</span>
+        <h3>Retira cuando esté listo</h3>
+        <p>El estado cambia a «Listo para retirar» y ve el saldo exacto antes de venir.</p>
+    </div>
+</section>

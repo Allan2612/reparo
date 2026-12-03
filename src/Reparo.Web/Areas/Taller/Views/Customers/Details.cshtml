@@ -1,47 +1,72 @@
 @model Reparo.Web.Areas.Taller.Controllers.CustomersController.CustomerPage
 @{
     ViewData["Title"] = Model.Name;
+    var paid = Model.Timeline.Where(t => t.Amount is not null).Sum(t => t.Amount!.Value);
+    var open = Model.Orders.Count(o => o.Status is not (OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned));
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-        <h1 class="h3 mb-1">@Model.Name</h1>
-        <div class="text-body-secondary">Tel. @Model.Phone @(Model.Email is null ? "" : "· " + Model.Email)</div>
+<a class="crumb" href="/taller/clientes"><icon name="arrow-left" /> Clientes</a>
+<div class="page-head">
+    <div class="d-flex align-items-center gap-3">
+        <span class="avatar avatar-lg avatar-accent">@OrderProgress.Initials(Model.Name)</span>
+        <div>
+            <h1>@Model.Name</h1>
+            <p class="m-0"><icon name="phone" /> <span class="num">@Model.Phone</span>@(Model.Email is null ? "" : " · " + Model.Email)</p>
+        </div>
     </div>
-    <a href="/taller/ordenes/nueva?telefono=@Model.Phone" class="btn btn-primary">Recibir otro equipo</a>
+    <div class="actions">
+        <a href="/taller/ordenes/nueva?telefono=@Model.Phone" class="btn btn-primary"><icon name="plus" /> Recibir otro equipo</a>
+    </div>
 </div>
 
-<h2 class="h5">Órdenes (@Model.Orders.Count)</h2>
-<div class="table-responsive">
-    <table class="table table-hover align-middle">
-        <thead><tr><th scope="col">Orden</th><th scope="col">Equipo</th><th scope="col">Estado</th><th scope="col">Técnico</th><th scope="col">Recibida</th></tr></thead>
-        <tbody>
+<div class="tiles mb-4">
+    <div class="tile"><span class="tile-label"><icon name="clipboard-text" /> Órdenes</span><span class="tile-value">@Model.Orders.Count</span></div>
+    <div class="tile"><span class="tile-label"><icon name="wrench" /> Abiertas</span><span class="tile-value">@open</span></div>
+    <div class="tile tile-good"><span class="tile-label"><icon name="currency-circle-dollar" /> Total pagado</span><span class="tile-value">@paid.Colones()</span></div>
+</div>
+
+<div class="grid-2">
+    <section class="panel" aria-labelledby="h-orders">
+        <div class="panel-head"><h2 id="h-orders">Equipos</h2></div>
+        <ul class="list-rows">
             @foreach (var o in Model.Orders)
             {
-                <tr>
-                    <td><a href="/taller/ordenes/@o.Id" class="fw-semibold">@o.Code</a></td>
-                    <td>@o.Device</td>
-                    <td><status-badge status="@o.Status" /></td>
-                    <td>@(o.Technician ?? "—")</td>
-                    <td class="small">@o.CreatedAtUtc.Day()</td>
-                </tr>
+                <li>
+                    <a class="row-item" href="/taller/ordenes/@o.Id">
+                        <span class="tag tag-mono">@o.Code</span>
+                        <span class="grow"><span class="cell-main">@o.Device</span><span class="cell-sub">@o.CreatedAtUtc.Day() · @(o.Technician ?? "Sin técnico")</span></span>
+                        <status-badge status="@o.Status" />
+                    </a>
+                </li>
             }
-        </tbody>
-    </table>
-</div>
+        </ul>
+    </section>
 
-<h2 class="h5 mt-4">Línea de tiempo</h2>
-<ul class="list-unstyled small">
-    @foreach (var t in Model.Timeline.Take(40))
-    {
-        <li class="mb-1">
-            <span class="text-body-secondary">@t.AtUtc.Short()</span>
-            · <a href="/taller/ordenes/@t.OrderId">@OrderCode.Format(t.OrderId)</a>
-            · @t.Kind: @t.Detail @(t.Amount is decimal a ? a.Colones() : "")
-        </li>
-    }
-</ul>
-<details>
-    <summary>Ver SQL (UNION ALL)</summary>
-    <pre class="bg-body-tertiary border rounded p-3 mt-2 small"><code>@Model.TimelineSql</code></pre>
-</details>
+    <section class="panel" aria-labelledby="h-timeline">
+        <div class="panel-head"><h2 id="h-timeline">Línea de tiempo</h2></div>
+        <div class="panel-body">
+            <ol class="timeline">
+                @foreach (var t in Model.Timeline.Take(30))
+                {
+                    <li class="@(t.Kind == "Pago" ? "is-money" : "")">
+                        <div class="tl-title">
+                            @if (t.Kind == "Pago")
+                            {
+                                <span>Pago de <span class="num">@t.Amount!.Value.Colones()</span></span><span class="tag">@t.Detail</span>
+                            }
+                            else
+                            {
+                                <span>@t.Detail</span>
+                            }
+                        </div>
+                        <div class="tl-meta"><a href="/taller/ordenes/@t.OrderId" class="link-secondary mono">@OrderCode.Format(t.OrderId)</a> · @t.AtUtc.Short()</div>
+                    </li>
+                }
+            </ol>
+            <details class="reveal mt-3">
+                <summary><icon name="code" /> Ver SQL (UNION ALL)</summary>
+                <pre class="sql"><code>@Model.TimelineSql</code></pre>
+            </details>
+        </div>
+    </section>
+</div>

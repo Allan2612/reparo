@@ -1,0 +1,13 @@
+@* Shared dialog for hx-confirm questions (see site.js). A method="dialog" form closes it with the button's value. *@
+<dialog id="confirm-dialog" class="sheet" aria-labelledby="confirm-title">
+    <form method="dialog" hx-boost="false">
+        <div class="sheet-body">
+            <h2 id="confirm-title">¿Seguro?</h2>
+            <p id="confirm-text"></p>
+        </div>
+        <div class="sheet-foot">
+            <button type="submit" value="cancel" class="btn btn-quiet">Cancelar</button>
+            <button type="submit" value="ok" class="btn btn-danger-solid">Sí, continuar</button>
+        </div>
+    </form>
+</dialog>

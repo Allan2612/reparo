@@ -1,2 +1,2 @@
-@model int
-<a class="nav-link" href="/taller/ordenes?mias=true">Mis órdenes <span class="badge rounded-pill text-bg-secondary">@Model</span></a>
+@model (int Count, bool Current)
+<a href="/taller/ordenes?mias=true&amp;abiertas=true" aria-current="@(Model.Current ? "page" : null)"><icon name="wrench" /> Mis órdenes <span class="count">@Model.Count</span></a>

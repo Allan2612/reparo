@@ -1,0 +1,15 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#f7f6f3" />
+<meta name="description" content="Reparo: órdenes de servicio para talleres de reparación. Consulte el estado de su equipo con el código y el PIN de su comprobante." />
+@* htmx: no page snapshots in localStorage (some pages carry a PIN), error pages are shown too, no inline styles (CSP). *@
+<meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":false}]}' />
+<title>@(ViewData["Title"] is string t ? $"{t} · Reparo" : "Reparo")</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+<script src="~/lib/htmx/htmx.min.js" defer></script>
+<script src="~/js/site.js" asp-append-version="true" defer></script>

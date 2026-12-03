@@ -1,27 +1,135 @@
-@model List<Reparo.Web.Areas.Taller.Controllers.DashboardController.StatusCount>
+@model Reparo.Web.Areas.Taller.Controllers.DashboardController.DashboardModel
 @{
     ViewData["Title"] = "Panel";
+    var firstName = User.FullName().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+    var hour = DateTime.UtcNow.ToCostaRica().Hour;
+    var greeting = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
+    var todayText = DateTime.UtcNow.ToCostaRica().ToString("dddd d 'de' MMMM", CostaRicaTime.Culture);
+    var Today = char.ToUpper(todayText[0], CostaRicaTime.Culture) + todayText[1..];
+    var open = Model.Statuses.Where(s => s.IsOpen).ToList();
+    var closed = Model.Statuses.Where(s => !s.IsOpen).ToList();
+
+    // Cash chart: oldest day on the left. Bars are SVG rects sized with attributes (the CSP forbids inline styles).
+    var days = Model.Cash.OrderBy(d => d.Day).ToList();
+    var max = days.Count == 0 ? 0m : days.Max(d => d.Amount);
+    var total14 = days.Sum(d => d.Amount);
+    const int W = 700, H = 132, Gap = 6;
+    var barW = days.Count == 0 ? 0 : (W - Gap * (days.Count - 1)) / days.Count;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 m-0">Panel</h1>
-    <div class="d-flex gap-2">
-        <a href="/taller/ordenes/nueva" class="btn btn-primary">Recibir equipo</a>
-        <a href="/taller/ordenes?abiertas=true" class="btn btn-outline-secondary">Órdenes abiertas</a>
+<div class="page-head">
+    <div>
+        <h1>@greeting, @firstName</h1>
+        <p>@Today · @Model.Statuses.Where(s => s.IsOpen).Sum(s => s.Count) órdenes abiertas</p>
     </div>
 </div>
 
-<h2 class="h6 text-body-secondary text-uppercase">Órdenes por estado</h2>
-<div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4">
-    @foreach (var s in Model)
-    {
-        <div class="col">
-            <a class="card h-100 text-decoration-none @(s.IsOpen ? "" : "bg-body-tertiary")" href="/taller/ordenes?estado=@s.Code">
-                <div class="card-body">
-                    <div class="small text-body-secondary">@s.Name</div>
-                    <div class="fs-3 fw-semibold">@s.Count</div>
-                </div>
-            </a>
+<section aria-label="Para hoy" class="tiles mb-4">
+    <a class="tile tile-good" href="/taller/reportes/saldos">
+        <span class="tile-label"><icon name="hand-coins" /> Listos para cobrar</span>
+        <span class="tile-value">@Model.ReadyToCollect</span>
+        <span class="tile-note">@Model.ToCollect.Colones() por cobrar</span>
+    </a>
+    <a class="tile tile-alert" href="/taller/ordenes?estado=AwaitingApproval">
+        <span class="tile-label"><icon name="hourglass-medium" /> Esperando al cliente</span>
+        <span class="tile-value">@Model.AwaitingAnswer</span>
+        <span class="tile-note">Cotizaciones sin respuesta</span>
+    </a>
+    <a class="tile tile-stop" href="/taller/reportes/estancadas">
+        <span class="tile-label"><icon name="clock" /> Estancadas</span>
+        <span class="tile-value">@Model.Stalled</span>
+        <span class="tile-note">Sin movimiento en 7 días</span>
+    </a>
+    <a class="tile" href="/taller/ordenes?mias=true&amp;abiertas=true">
+        <span class="tile-label"><icon name="wrench" /> Mis órdenes</span>
+        <span class="tile-value">@Model.Mine</span>
+        <span class="tile-note">Asignadas a usted</span>
+    </a>
+</section>
+
+<section class="panel mb-4" aria-labelledby="flujo">
+    <div class="panel-head">
+        <h2 id="flujo">Flujo del taller</h2>
+        <a href="/taller/ordenes?abiertas=true" class="btn btn-ghost btn-sm">Ver abiertas <icon name="arrow-right" /></a>
+    </div>
+    <div class="panel-body">
+        <div class="pipeline">
+            @foreach (var s in open)
+            {
+                <a class="pipe @(s.Count > 0 ? "has" : "zero")" href="/taller/ordenes?estado=@s.Code">
+                    <span class="pipe-name">@s.Name</span>
+                    <span class="pipe-count">@s.Count</span>
+                </a>
+            }
         </div>
-    }
+        <p class="small muted mt-3 mb-0">
+            Cerradas:
+            @foreach (var s in closed)
+            {
+                <a href="/taller/ordenes?estado=@s.Code" class="link-secondary me-2">@s.Name <span class="num">@s.Count</span></a>
+            }
+        </p>
+    </div>
+</section>
+
+<div class="grid-2">
+    <section class="panel" aria-labelledby="caja">
+        <div class="panel-head">
+            <h2 id="caja">Caja de los últimos 14 días</h2>
+            <span class="money-big">@total14.Colones()</span>
+        </div>
+        <div class="panel-body">
+            @if (total14 == 0)
+            {
+                <div class="empty py-4"><icon name="currency-circle-dollar" class="icon-lg" /><strong>Sin pagos en estos días</strong></div>
+            }
+            else
+            {
+                <svg class="spark" viewBox="0 0 @W @H" preserveAspectRatio="none" role="img" aria-label="Ingresos por día de los últimos 14 días">
+                    @for (var i = 0; i < days.Count; i++)
+                    {
+                        var d = days[i];
+                        var h = max == 0 ? 0 : (int)Math.Max(d.Amount > 0 ? 4 : 2, (double)(d.Amount / max) * (H - 4));
+                        <rect x="@(i * (barW + Gap))" y="@(H - h)" width="@barW" height="@h" rx="4" class="@(d.Amount > 0 ? "has" : "")">
+                            <title>@d.Day.ToString("ddd d MMM", CostaRicaTime.Culture): @d.Amount.Colones() (@d.Payments pagos)</title>
+                        </rect>
+                    }
+                </svg>
+                <div class="spark-axis">
+                    <span>@days.First().Day.ToString("d MMM", CostaRicaTime.Culture)</span>
+                    <span>Hoy</span>
+                </div>
+            }
+            <a href="/taller/reportes/caja" class="btn btn-ghost btn-sm mt-2 px-0">Ver detalle por día <icon name="arrow-right" /></a>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="actividad">
+        <div class="panel-head">
+            <h2 id="actividad">Movimiento reciente</h2>
+        </div>
+        @if (Model.Activity.Count == 0)
+        {
+            <div class="empty"><icon name="clock" class="icon-lg" /><strong>Todavía no hay movimiento</strong></div>
+        }
+        else
+        {
+            <ul class="list-rows">
+                @foreach (var a in Model.Activity)
+                {
+                    var status = Enum.Parse<OrderStatus>(a.Status);
+                    <li>
+                        <a class="row-item" href="/taller/ordenes/@a.OrderId">
+                            <span class="avatar">@OrderProgress.Initials(a.Customer)</span>
+                            <span class="grow">
+                                <span class="cell-main truncate">@a.Customer</span>
+                                <span class="cell-sub truncate">@OrderCode.Format(a.OrderId) · @a.ByName · @a.AtUtc.Short()</span>
+                            </span>
+                            <status-badge status="@status" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
 </div>

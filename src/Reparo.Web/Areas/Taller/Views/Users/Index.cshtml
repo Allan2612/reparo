@@ -3,72 +3,73 @@
     ViewData["Title"] = "Usuarios";
 }
 
-<h1 class="h3 mb-3">Usuarios</h1>
-
-<div class="table-responsive mb-4">
-    <table class="table align-middle">
-        <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col" class="text-end">Órdenes abiertas</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
-        <tbody>
-            @foreach (var u in Model.Users)
-            {
-                <tr class="@(u.IsActive ? "" : "text-body-secondary")">
-                    <td>@u.FullName</td>
-                    <td class="font-monospace small">@u.UserName</td>
-                    <td>@(u.Role == Roles.Admin ? "Administración" : "Técnico")</td>
-                    <td class="text-end">@u.OpenOrders</td>
-                    <td>@(u.IsActive ? "Activo" : "Desactivado")</td>
-                    <td class="text-end">
-                        @if (u.IsActive)
-                        {
-                            <form method="post" asp-antiforgery="true" action="/taller/usuarios/@u.Id/desactivar" class="m-0">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <form method="post" asp-antiforgery="true" action="/taller/usuarios/@u.Id/activar" class="m-0">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">Activar</button>
-                            </form>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+<div class="page-head">
+    <div>
+        <h1>Usuarios</h1>
+        <p>Las cuentas no se borran: se desactivan, para que el historial siga mostrando quién hizo qué.</p>
+    </div>
 </div>
 
-<section class="card">
-    <div class="card-body">
-        <h2 class="h5 card-title">Nuevo usuario</h2>
-        <form method="post" asp-antiforgery="true" action="/taller/usuarios" class="row g-3">
-            <div asp-validation-summary="ModelOnly" class="text-danger small col-12"></div>
-            <div class="col-md-3">
-                <label asp-for="NewUser.UserName" class="form-label"></label>
-                <input asp-for="NewUser.UserName" class="form-control" autocomplete="off" />
-                <span asp-validation-for="NewUser.UserName" class="text-danger small"></span>
-            </div>
-            <div class="col-md-3">
+<div class="grid-2">
+    <section class="panel" aria-labelledby="h-team">
+        <div class="panel-head"><h2 id="h-team">Equipo</h2></div>
+        <ul class="list-rows">
+            @foreach (var u in Model.Users)
+            {
+                <li class="row-item @(u.IsActive ? "" : "muted")">
+                    <span class="avatar @(u.IsActive ? "" : "opacity-50")">@OrderProgress.Initials(u.FullName)</span>
+                    <span class="grow">
+                        <span class="cell-main">@u.FullName</span>
+                        <span class="cell-sub"><span class="mono">@u.UserName</span> · @(u.Role == Roles.Admin ? "Administración" : "Técnico") · @u.OpenOrders abiertas</span>
+                    </span>
+                    @if (u.IsActive)
+                    {
+                        <form method="post" asp-antiforgery="true" action="/taller/usuarios/@u.Id/desactivar" class="m-0"
+                              hx-confirm="@($"{u.FullName} no podrá entrar y sus {u.OpenOrders} órdenes abiertas quedarán sin técnico.")">
+                            <button type="submit" class="btn btn-ghost btn-sm text-danger">Desactivar</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="tag">Desactivado</span>
+                        <form method="post" asp-antiforgery="true" action="/taller/usuarios/@u.Id/activar" class="m-0">
+                            <button type="submit" class="btn btn-ghost btn-sm">Activar</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="h-new">
+        <div class="panel-head"><h2 id="h-new">Nuevo usuario</h2></div>
+        <form method="post" asp-antiforgery="true" action="/taller/usuarios" class="panel-body stack-sm">
+            <div asp-validation-summary="ModelOnly" class="flash flash-error mb-0"></div>
+            <div>
                 <label asp-for="NewUser.FullName" class="form-label"></label>
-                <input asp-for="NewUser.FullName" class="form-control" />
-                <span asp-validation-for="NewUser.FullName" class="text-danger small"></span>
+                <input asp-for="NewUser.FullName" class="form-control" required />
+                <span asp-validation-for="NewUser.FullName"></span>
             </div>
-            <div class="col-md-2">
+            <div>
+                <label asp-for="NewUser.UserName" class="form-label"></label>
+                <input asp-for="NewUser.UserName" class="form-control mono" autocomplete="off" autocapitalize="none" required pattern="[a-z0-9._\-]{3,40}" />
+                <span class="form-text">Minúsculas, números, punto o guion. Por ejemplo: andrea.mora</span>
+                <span asp-validation-for="NewUser.UserName"></span>
+            </div>
+            <div>
                 <label asp-for="NewUser.Role" class="form-label"></label>
                 <select asp-for="NewUser.Role" class="form-select">
                     <option value="@Roles.Technician">Técnico</option>
                     <option value="@Roles.Admin">Administración</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div>
                 <label asp-for="NewUser.Password" class="form-label"></label>
-                <input asp-for="NewUser.Password" class="form-control" autocomplete="new-password" />
-                <span asp-validation-for="NewUser.Password" class="text-danger small"></span>
+                <input asp-for="NewUser.Password" class="form-control" autocomplete="new-password" minlength="12" required />
+                <span class="form-text">Al menos 12 caracteres. Pídale que la cambie al entrar.</span>
+                <span asp-validation-for="NewUser.Password"></span>
             </div>
-            <div class="col-md-1 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Crear</button></div>
+            <div><button type="submit" class="btn btn-primary"><icon name="plus" /> Crear usuario</button></div>
         </form>
-    </div>
-</section>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+    </section>
+</div>

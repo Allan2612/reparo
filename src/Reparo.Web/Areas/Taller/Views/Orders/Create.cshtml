@@ -1,96 +1,123 @@
 @model NewOrderInput
 @{
     ViewData["Title"] = "Recibir equipo";
+    var warranty = !string.IsNullOrWhiteSpace(Model.WarrantyOfCode);
 }
 
-<h1 class="h3 mb-3">Recibir equipo</h1>
-
-<form method="get" action="/taller/ordenes/nueva" class="row g-2 align-items-end mb-4">
-    <div class="col-sm-6 col-md-4">
-        <label for="telefono" class="form-label small">¿Cliente conocido? Buscar por teléfono</label>
-        <input id="telefono" name="telefono" value="@Model.Phone" class="form-control" inputmode="tel" />
+<a class="crumb" href="/taller/ordenes"><icon name="arrow-left" /> Órdenes</a>
+<div class="page-head">
+    <div>
+        <h1>Recibir equipo</h1>
+        <p>Al guardar se crea la orden y un PIN para que el cliente consulte el estado desde su celular.</p>
     </div>
-    @if (!string.IsNullOrEmpty(Model.WarrantyOfCode))
+</div>
+
+<form method="get" action="/taller/ordenes/nueva" class="panel panel-pad mb-3 d-flex flex-wrap align-items-end gap-2">
+    <div class="flex-grow-1">
+        <label for="telefono" class="form-label">¿Ya es cliente? Búsquelo por teléfono</label>
+        <div class="input-icon">
+            <icon name="phone" />
+            <input id="telefono" name="telefono" value="@Model.Phone" class="form-control" inputmode="tel" placeholder="8888 1234" />
+        </div>
+    </div>
+    @if (warranty)
     {
         <input type="hidden" name="garantia" value="@Model.WarrantyOfCode" />
     }
-    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Buscar</button></div>
+    <button type="submit" class="btn btn-quiet"><icon name="magnifying-glass" /> Buscar</button>
 </form>
 
-<form method="post" asp-antiforgery="true" action="/taller/ordenes/nueva">
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<form method="post" asp-antiforgery="true" action="/taller/ordenes/nueva" class="panel">
+    <div asp-validation-summary="ModelOnly" class="flash flash-error m-3 mb-0"></div>
 
-    <fieldset class="mb-4">
-        <legend class="h5">Cliente</legend>
+    <fieldset class="fieldset-step">
+        <legend class="visually-hidden">Cliente</legend>
+        <div>
+            <h2><span class="step-num">1</span> Cliente</h2>
+            <p>Si el teléfono ya existe, se usa el mismo cliente y se actualizan sus datos.</p>
+        </div>
         <div class="row g-3">
             <div class="col-md-4">
                 <label asp-for="Phone" class="form-label"></label>
-                <input asp-for="Phone" class="form-control" inputmode="tel" />
-                <span asp-validation-for="Phone" class="text-danger small"></span>
+                <input asp-for="Phone" class="form-control" inputmode="tel" autocomplete="off" required />
+                <span asp-validation-for="Phone"></span>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-8">
                 <label asp-for="CustomerName" class="form-label"></label>
-                <input asp-for="CustomerName" class="form-control" />
-                <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                <input asp-for="CustomerName" class="form-control" autocomplete="off" required />
+                <span asp-validation-for="CustomerName"></span>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-8">
                 <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" class="form-control" />
-                <span asp-validation-for="Email" class="text-danger small"></span>
+                <input asp-for="Email" type="email" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Email"></span>
             </div>
         </div>
     </fieldset>
 
-    <fieldset class="mb-4">
-        <legend class="h5">Equipo</legend>
+    <fieldset class="fieldset-step">
+        <legend class="visually-hidden">Equipo</legend>
+        <div>
+            <h2><span class="step-num">2</span> Equipo</h2>
+            <p>La serie permite avisar si el mismo equipo vuelve en garantía.</p>
+        </div>
         <div class="row g-3">
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <label asp-for="DeviceType" class="form-label"></label>
-                <input asp-for="DeviceType" class="form-control" list="tipos" />
+                <input asp-for="DeviceType" class="form-control" list="tipos" required />
                 <datalist id="tipos"><option value="Laptop"></option><option value="Celular"></option><option value="Tableta"></option><option value="Consola"></option><option value="Impresora"></option><option value="Cámara IP"></option></datalist>
-                <span asp-validation-for="DeviceType" class="text-danger small"></span>
-            </div>
-            <div class="col-md-3">
-                <label asp-for="Brand" class="form-label"></label>
-                <input asp-for="Brand" class="form-control" />
-                <span asp-validation-for="Brand" class="text-danger small"></span>
-            </div>
-            <div class="col-md-3">
-                <label asp-for="Model" class="form-label"></label>
-                <input asp-for="Model" class="form-control" />
-                <span asp-validation-for="Model" class="text-danger small"></span>
-            </div>
-            <div class="col-md-3">
-                <label asp-for="SerialNumber" class="form-label"></label>
-                <input asp-for="SerialNumber" class="form-control" />
-                <span asp-validation-for="SerialNumber" class="text-danger small"></span>
-            </div>
-            <div class="col-md-8">
-                <label asp-for="ReportedFault" class="form-label"></label>
-                <textarea asp-for="ReportedFault" class="form-control" rows="2"></textarea>
-                <span asp-validation-for="ReportedFault" class="text-danger small"></span>
+                <span asp-validation-for="DeviceType"></span>
             </div>
             <div class="col-md-4">
+                <label asp-for="Brand" class="form-label"></label>
+                <input asp-for="Brand" class="form-control" required />
+                <span asp-validation-for="Brand"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Model" class="form-label"></label>
+                <input asp-for="Model" class="form-control" required />
+                <span asp-validation-for="Model"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="SerialNumber" class="form-label"></label>
+                <input asp-for="SerialNumber" class="form-control mono" autocapitalize="characters" spellcheck="false" />
+                <span asp-validation-for="SerialNumber"></span>
+            </div>
+            <div class="col-md-6">
                 <label asp-for="Accessories" class="form-label"></label>
                 <input asp-for="Accessories" class="form-control" placeholder="Cargador, funda…" />
             </div>
-            <div class="col-md-4">
-                <label asp-for="DiagnosisFee" class="form-label"></label>
-                <input asp-for="DiagnosisFee" type="number" step="0.01" min="0" class="form-control" value="@Model.DiagnosisFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
-                <span asp-validation-for="DiagnosisFee" class="text-danger small"></span>
-            </div>
-            <div class="col-md-4">
-                <label asp-for="WarrantyOfCode" class="form-label"></label>
-                <input asp-for="WarrantyOfCode" class="form-control" placeholder="R-00000 (solo si vuelve en garantía)" />
-                <span asp-validation-for="WarrantyOfCode" class="text-danger small"></span>
+            <div class="col-12">
+                <label asp-for="ReportedFault" class="form-label"></label>
+                <textarea asp-for="ReportedFault" class="form-control" rows="3" placeholder="Con las palabras del cliente: qué pasa y desde cuándo" required></textarea>
+                <span asp-validation-for="ReportedFault"></span>
             </div>
         </div>
     </fieldset>
 
-    <button type="submit" class="btn btn-primary">Crear orden</button>
-    <a href="/taller/ordenes" class="btn btn-link">Cancelar</a>
-</form>
+    <fieldset class="fieldset-step">
+        <legend class="visually-hidden">Condiciones</legend>
+        <div>
+            <h2><span class="step-num">3</span> Condiciones</h2>
+            <p>El diagnóstico se cobra solo si el cliente no aprueba la reparación. Un reingreso por garantía no lo paga.</p>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="DiagnosisFee" class="form-label"></label>
+                <input asp-for="DiagnosisFee" type="number" step="0.01" min="0" class="form-control num" value="@Model.DiagnosisFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                <span asp-validation-for="DiagnosisFee"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="WarrantyOfCode" class="form-label"></label>
+                <input asp-for="WarrantyOfCode" class="form-control mono" placeholder="R-00000" autocapitalize="characters" />
+                <span class="form-text">Solo si el equipo vuelve en garantía de una reparación anterior.</span>
+                <span asp-validation-for="WarrantyOfCode"></span>
+            </div>
+        </div>
+    </fieldset>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+    <div class="d-flex justify-content-end gap-2 p-3 border-top">
+        <a href="/taller/ordenes" class="btn btn-ghost">Cancelar</a>
+        <button type="submit" class="btn btn-primary"><icon name="check" /> Crear orden</button>
+    </div>
+</form>

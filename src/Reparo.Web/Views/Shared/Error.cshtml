@@ -4,10 +4,14 @@
     ViewData["Title"] = title;
 }
 
-<h1 class="h3">@title</h1>
-<p>@text</p>
-@if (Model.StatusCode >= 500 && !string.IsNullOrEmpty(Model.RequestId))
-{
-    <p class="text-body-secondary small">Si el problema sigue, indique este código al taller: <code>@Model.RequestId</code></p>
-}
-<a href="/" class="btn btn-outline-primary">Ir al inicio</a>
+<div class="empty my-5">
+    <icon name="@(Model.StatusCode == 404 ? "magnifying-glass" : "warning")" class="icon-lg" />
+    <p class="mono small mb-0">Error @Model.StatusCode</p>
+    <h1 class="h3 mb-1">@title</h1>
+    <p class="mb-3">@text</p>
+    @if (Model.StatusCode >= 500 && !string.IsNullOrEmpty(Model.RequestId))
+    {
+        <p class="small">Si el problema sigue, indique este código al taller: <code>@Model.RequestId</code></p>
+    }
+    <a href="/" class="btn btn-primary">Ir al inicio</a>
+</div>

@@ -1,0 +1,80 @@
+@using Reparo.Web.Data
+@{
+    var path = Context.Request.Path.Value?.TrimEnd('/') ?? "";
+    var isAdmin = User.IsInRole(Roles.Admin);
+    string? Current(string prefix, bool exact = false) =>
+        (exact ? path.Equals(prefix, StringComparison.OrdinalIgnoreCase) : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+    var mine = Context.Request.Query["mias"] == "true";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <partial name="_Head" />
+</head>
+<body hx-boost="true">
+    <div class="bar-top" aria-hidden="true"></div>
+    <a class="visually-hidden-focusable" href="#contenido">Saltar al contenido</a>
+
+    <aside class="sidebar" id="sidebar" aria-label="Menú del taller">
+        <a class="brand" href="/taller">
+            <span class="brand-mark"><icon name="wrench" /></span>
+            <span>Reparo<small>Taller</small></span>
+        </a>
+        <nav aria-label="Principal">
+            <ul class="nav-side">
+                <li><a href="/taller" aria-current="@Current("/taller", exact: true)"><icon name="house" /> Panel</a></li>
+                <li><a href="/taller/ordenes" aria-current="@(mine ? null : Current("/taller/ordenes"))"><icon name="clipboard-text" /> Órdenes</a></li>
+                <li>@await Component.InvokeAsync("MyOrders", new { current = mine })</li>
+                <li><a href="/taller/clientes" aria-current="@Current("/taller/clientes")"><icon name="users" /> Clientes</a></li>
+                <li><a href="/taller/reportes" aria-current="@Current("/taller/reportes")"><icon name="chart-bar" /> Reportes</a></li>
+            </ul>
+            @if (isAdmin)
+            {
+                <div class="nav-divider"></div>
+                <ul class="nav-side">
+                    <li><a href="/taller/usuarios" aria-current="@Current("/taller/usuarios")"><icon name="user-gear" /> Usuarios</a></li>
+                    <li><a href="/taller/reportes/mantenimiento" aria-current="@Current("/taller/reportes/mantenimiento")"><icon name="broom" /> Mantenimiento</a></li>
+                </ul>
+            }
+        </nav>
+        <div class="sidebar-foot">
+            <div class="me">
+                <span class="avatar avatar-accent">@OrderProgress.Initials(User.FullName())</span>
+                <div class="grow">
+                    <div class="me-name">@User.FullName()</div>
+                    <div class="me-role">@(isAdmin ? "Administración" : "Técnico")</div>
+                </div>
+            </div>
+            <ul class="nav-side mt-1">
+                <li><a href="/cuenta/contrasena" aria-current="@Current("/cuenta/contrasena")"><icon name="key" /> Contraseña</a></li>
+                <li>
+                    <form method="post" asp-antiforgery="true" action="/cuenta/salir" class="m-0">
+                        <button type="submit" class="btn btn-ghost w-100 justify-content-start px-2"><icon name="sign-out" /> Salir</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </aside>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <button type="button" class="btn btn-ghost menu-toggle" data-menu aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menú"><icon name="list" /></button>
+            <form class="search" method="get" action="/taller/ordenes" role="search">
+                <div class="input-icon">
+                    <icon name="magnifying-glass" />
+                    <label for="global-search" class="visually-hidden">Buscar órdenes</label>
+                    <input id="global-search" name="q" class="form-control" placeholder="Buscar orden, cliente, teléfono o serie" autocomplete="off" value="@(path.Equals("/taller/ordenes", StringComparison.OrdinalIgnoreCase) ? Context.Request.Query["q"].ToString() : null)" />
+                </div>
+            </form>
+            <div class="spacer"></div>
+            <a href="/taller/ordenes/nueva" class="btn btn-primary"><icon name="plus" /> <span class="d-none d-sm-inline">Recibir equipo</span></a>
+        </header>
+        <main id="contenido" class="content">
+            <partial name="_Alerts" />
+            @RenderBody()
+        </main>
+    </div>
+    <partial name="_ConfirmDialog" />
+</body>
+</html>

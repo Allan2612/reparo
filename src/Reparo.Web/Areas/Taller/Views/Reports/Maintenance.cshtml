@@ -3,35 +3,38 @@
     ViewData["Title"] = "Mantenimiento";
 }
 
-<nav aria-label="Ruta" class="small mb-2"><a href="/taller/reportes">Reportes</a></nav>
-<h1 class="h3 mb-3">Mantenimiento</h1>
+<div class="page-head">
+    <div>
+        <h1>Mantenimiento</h1>
+        <p>Tareas de limpieza de la administración. Cada una pide confirmación.</p>
+    </div>
+</div>
 
-<div class="row g-3">
-    <section class="col-md-4">
-        <div class="card h-100"><div class="card-body d-flex flex-column">
-            <h2 class="h5">Equipos abandonados</h2>
-            <p class="small flex-grow-1">@Model.AbandonCandidates órdenes llevan más de 90 días listas para retirar. Se marcan una por una, con su línea en el historial.</p>
-            <form method="post" asp-antiforgery="true" action="/taller/reportes/mantenimiento/abandonos">
-                <button type="submit" class="btn btn-outline-primary" disabled="@(Model.AbandonCandidates == 0)">Marcar como abandonadas</button>
-            </form>
-        </div></div>
+<div class="reports-grid">
+    <section class="report-card">
+        <h2><icon name="archive" /> Equipos abandonados</h2>
+        <p><strong>@Model.AbandonCandidates</strong> @(Model.AbandonCandidates == 1 ? "orden lleva" : "órdenes llevan") más de 90 días listas para retirar. Se marcan una por una, cada una con su línea en el historial.</p>
+        <form method="post" asp-antiforgery="true" action="/taller/reportes/mantenimiento/abandonos" class="m-0" hx-confirm="@($"Se marcarán {Model.AbandonCandidates} órdenes como abandonadas.")">
+            <button type="submit" class="btn btn-quiet btn-sm" disabled="@(Model.AbandonCandidates == 0)">Marcar como abandonadas</button>
+        </form>
+        <span class="tag tag-mono align-self-start">NOT EXISTS + dominio</span>
     </section>
-    <section class="col-md-4">
-        <div class="card h-100"><div class="card-body d-flex flex-column">
-            <h2 class="h5">PIN de órdenes cerradas</h2>
-            <p class="small flex-grow-1">@Model.OldPins órdenes cerradas hace más de 30 días aún guardan el hash de su PIN, que ya no sirve: la consulta pública está cerrada.</p>
-            <form method="post" asp-antiforgery="true" action="/taller/reportes/mantenimiento/pines">
-                <button type="submit" class="btn btn-outline-primary" disabled="@(Model.OldPins == 0)">Borrarlos</button>
-            </form>
-        </div></div>
+
+    <section class="report-card">
+        <h2><icon name="key" /> PIN de órdenes cerradas</h2>
+        <p><strong>@Model.OldPins</strong> órdenes cerradas hace más de 30 días aún guardan el hash de su PIN, que ya no sirve: la consulta pública está cerrada.</p>
+        <form method="post" asp-antiforgery="true" action="/taller/reportes/mantenimiento/pines" class="m-0" hx-confirm="@($"Se borrarán {Model.OldPins} PIN que ya no se usan.")">
+            <button type="submit" class="btn btn-quiet btn-sm" disabled="@(Model.OldPins == 0)">Borrarlos</button>
+        </form>
+        <span class="tag tag-mono align-self-start">ExecuteDelete</span>
     </section>
-    <section class="col-md-4">
-        <div class="card h-100"><div class="card-body d-flex flex-column">
-            <h2 class="h5">Datos personales (Ley 8968)</h2>
-            <p class="small flex-grow-1">Anonimiza a los clientes sin ninguna actividad en @Model.RetentionYears años: se borran su nombre, teléfono y correo. Las órdenes se conservan.</p>
-            <form method="post" asp-antiforgery="true" action="/taller/reportes/mantenimiento/anonimizar">
-                <button type="submit" class="btn btn-outline-danger">Anonimizar</button>
-            </form>
-        </div></div>
+
+    <section class="report-card">
+        <h2><icon name="shield-check" /> Datos personales (Ley 8968)</h2>
+        <p>Anonimiza a los clientes sin ninguna actividad en @Model.RetentionYears años: se borran su nombre, teléfono y correo. Las órdenes se conservan para los reportes.</p>
+        <form method="post" asp-antiforgery="true" action="/taller/reportes/mantenimiento/anonimizar" class="m-0" hx-confirm="@($"Se anonimizarán los clientes sin actividad en {Model.RetentionYears} años. No se puede deshacer.")">
+            <button type="submit" class="btn btn-danger btn-sm">Anonimizar</button>
+        </form>
+        <span class="tag tag-mono align-self-start">Procedimiento almacenado</span>
     </section>
 </div>

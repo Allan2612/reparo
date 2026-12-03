@@ -1,97 +1,111 @@
 @model OrderListPage
 @{
-    ViewData["Title"] = "Órdenes";
     var f = Model.Filter;
-    string PageUrl(int page)
+    ViewData["Title"] = f.Mias ? "Mis órdenes" : "Órdenes";
+    string Url(string? q = null, IEnumerable<OrderStatus>? estados = null, bool? abiertas = null, bool? mias = null, int pagina = 1)
     {
-        var q = new List<string>();
-        if (!string.IsNullOrWhiteSpace(f.Q)) q.Add("q=" + Uri.EscapeDataString(f.Q));
-        q.AddRange(f.Estado.Select(s => "estado=" + s));
-        if (f.Abiertas) q.Add("abiertas=true");
-        if (f.Mias) q.Add("mias=true");
-        q.Add("pagina=" + page);
-        return "/taller/ordenes?" + string.Join("&", q);
+        var parts = new List<string>();
+        var text = q ?? f.Q;
+        if (!string.IsNullOrWhiteSpace(text)) parts.Add("q=" + Uri.EscapeDataString(text));
+        parts.AddRange((estados ?? f.Estado).Select(s => "estado=" + s));
+        if (abiertas ?? f.Abiertas) parts.Add("abiertas=true");
+        if (mias ?? f.Mias) parts.Add("mias=true");
+        if (pagina > 1) parts.Add("pagina=" + pagina);
+        return "/taller/ordenes" + (parts.Count > 0 ? "?" + string.Join("&", parts) : "");
     }
+    var allSelected = f.Estado.Count == 0 && !f.Abiertas;
     var now = DateTime.UtcNow;
+    var filtered = !string.IsNullOrWhiteSpace(f.Q) || f.Estado.Count > 0 || f.Abiertas || f.Mias;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 m-0">Órdenes</h1>
-    <a href="/taller/ordenes/nueva" class="btn btn-primary">Recibir equipo</a>
+<div class="page-head">
+    <div>
+        <h1>@(f.Mias ? "Mis órdenes" : "Órdenes")</h1>
+        <p>@Model.Total @(Model.Total == 1 ? "orden" : "órdenes")@(string.IsNullOrWhiteSpace(f.Q) ? "" : $" para «{f.Q}»")</p>
+    </div>
 </div>
 
-<form method="get" action="/taller/ordenes" class="row g-2 align-items-end mb-3" role="search">
-    <div class="col-md-5">
-        <label for="q" class="form-label small">Buscar</label>
-        <input id="q" name="q" value="@f.Q" class="form-control" placeholder="Código (R-00142), teléfono, nombre, serie o modelo" />
-    </div>
-    <div class="col-md-3">
-        <label for="estado" class="form-label small">Estado</label>
-        <select id="estado" name="estado" class="form-select">
-            <option value="">Todos</option>
-            @foreach (var s in Enum.GetValues<OrderStatus>())
-            {
-                <option value="@s" selected="@(f.Estado.Contains(s))">@Labels.Of(s)</option>
-            }
-        </select>
-    </div>
-    <div class="col-auto">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="abiertas" name="abiertas" value="true" checked="@f.Abiertas" />
-            <label class="form-check-label" for="abiertas">Solo abiertas</label>
-        </div>
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="mias" name="mias" value="true" checked="@f.Mias" />
-            <label class="form-check-label" for="mias">Mis órdenes</label>
-        </div>
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-primary">Filtrar</button>
-        <a href="/taller/ordenes" class="btn btn-link">Limpiar</a>
-    </div>
-</form>
+<nav class="chips mb-3" aria-label="Filtrar por estado">
+    <a class="chip" href="@Url(estados: [], abiertas: false)" aria-current="@(allSelected ? "true" : null)">Todas <span class="n">@Model.Counts.Values.Sum()</span></a>
+    <a class="chip" href="@Url(estados: [], abiertas: true)" aria-current="@(f.Abiertas && f.Estado.Count == 0 ? "true" : null)">Abiertas <span class="n">@Model.OpenCount</span></a>
+    @foreach (var s in Enum.GetValues<OrderStatus>())
+    {
+        var n = Model.Counts.GetValueOrDefault(s);
+        if (n == 0 && !f.Estado.Contains(s)) continue;
+        <a class="chip" href="@Url(estados: [s], abiertas: false)" aria-current="@(f.Estado.Count == 1 && f.Estado[0] == s ? "true" : null)">@Labels.Of(s) <span class="n">@n</span></a>
+    }
+    @if (f.Mias)
+    {
+        <a class="chip" href="@Url(mias: false)" aria-current="true"><icon name="x" /> Solo mías</a>
+    }
+</nav>
 
-<p class="small text-body-secondary">@Model.Total órdenes</p>
-
-@if (Model.Rows.Count == 0)
-{
-    <p>No hay órdenes con esos filtros.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">Orden</th>
-                    <th scope="col">Cliente</th>
-                    <th scope="col">Equipo</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Técnico</th>
-                    <th scope="col">Recibida</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var o in Model.Rows)
+<div class="panel">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty">
+            <icon name="clipboard-text" class="icon-lg" />
+            <strong>@(filtered ? "No hay órdenes con estos filtros" : "Todavía no hay órdenes")</strong>
+            <span>@(filtered ? "Pruebe con otro estado o busque por teléfono, nombre o serie." : "Cuando reciba el primer equipo, aparecerá aquí.")</span>
+            <div class="cluster mt-2">
+                @if (filtered)
                 {
-                    var days = o.InStatusSinceUtc is { } since ? (int)(now - since).TotalDays : 0;
-                    <tr>
-                        <td><a href="/taller/ordenes/@o.Id" class="fw-semibold">@o.Code</a></td>
-                        <td><a href="/taller/clientes/@o.CustomerId" class="link-body-emphasis">@o.CustomerName</a></td>
-                        <td>@o.Device</td>
-                        <td>
-                            <status-badge status="@o.Status" />
-                            @if (days >= 1)
-                            {
-                                <span class="small text-body-secondary">hace @days d</span>
-                            }
-                        </td>
-                        <td>@(o.Technician ?? "—")</td>
-                        <td class="small">@o.CreatedAtUtc.Day()</td>
-                    </tr>
+                    <a href="/taller/ordenes" class="btn btn-quiet btn-sm">Quitar filtros</a>
                 }
-            </tbody>
-        </table>
+                <a href="/taller/ordenes/nueva" class="btn btn-primary btn-sm"><icon name="plus" /> Recibir equipo</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Orden</th>
+                        <th scope="col">Cliente</th>
+                        <th scope="col" class="d-none d-md-table-cell">Equipo</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col" class="d-none d-lg-table-cell">Técnico</th>
+                        <th scope="col" class="d-none d-md-table-cell num">Recibida</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Rows)
+                    {
+                        var days = o.InStatusSinceUtc is { } since ? (int)(now - since).TotalDays : 0;
+                        <tr class="row-link">
+                            <td><a href="/taller/ordenes/@o.Id" class="code-link stretch">@o.Code</a></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar d-none d-sm-inline-grid">@OrderProgress.Initials(o.CustomerName)</span>
+                                    <span>
+                                        <span class="cell-main">@o.CustomerName</span>
+                                        <span class="cell-sub d-md-none">@o.Device</span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="d-none d-md-table-cell">@o.Device</td>
+                            <td>
+                                <status-badge status="@o.Status" />
+                                @if (days >= 1 && o.Status is not (OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned))
+                                {
+                                    <span class="cell-sub @(days >= 7 ? "text-danger" : "")">hace @days @(days == 1 ? "día" : "días")</span>
+                                }
+                            </td>
+                            <td class="d-none d-lg-table-cell">@(o.Technician ?? "Sin asignar")</td>
+                            <td class="d-none d-md-table-cell num muted">@o.CreatedAtUtc.Day()</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (Model.Pages > 1)
+{
+    <div class="mt-3">
+        <partial name="_Pager" model="(f.Pagina, Model.Pages, (Func<int, string>)(p => Url(pagina: p)))" />
     </div>
-    <partial name="_Pager" model="(f.Pagina, Model.Pages, (Func<int, string>)PageUrl)" />
 }

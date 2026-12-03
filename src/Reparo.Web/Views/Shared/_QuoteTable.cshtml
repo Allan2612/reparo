@@ -1,26 +1,33 @@
 @model ServiceOrder
 @{
-    // When the order is editable, the staff page passes the RowVersion so each line gets a "Quitar" button.
+    // When the order is editable, the staff page passes the RowVersion so each line gets a remove button.
     var removeRowVersion = ViewData["RemoveRowVersion"] as string;
+    var editable = removeRowVersion is not null;
 }
 @if (Model.QuoteLines.Count == 0)
 {
-    <p class="text-body-secondary">Todavía no hay cotización.</p>
+    <div class="empty py-4">
+        <icon name="receipt" class="icon-lg" />
+        <strong>Todavía no hay cotización</strong>
+        @if (editable)
+        {
+            <span>Agregue los repuestos y la mano de obra abajo.</span>
+        }
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-sm align-middle">
+    <div class="table-wrap">
+        <table class="quote">
             <thead>
                 <tr>
                     <th scope="col">Detalle</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col" class="text-end">Cant.</th>
-                    <th scope="col" class="text-end">Precio</th>
-                    <th scope="col" class="text-end">Total</th>
-                    @if (removeRowVersion is not null)
+                    <th scope="col" class="num">Cant.</th>
+                    <th scope="col" class="num">Precio</th>
+                    <th scope="col" class="num">Total</th>
+                    @if (editable)
                     {
-                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                        <th scope="col"><span class="visually-hidden">Quitar</span></th>
                     }
                 </tr>
             </thead>
@@ -28,17 +35,16 @@ else
                 @foreach (var l in Model.QuoteLines.OrderBy(l => l.Id))
                 {
                     <tr>
-                        <td>@l.Description</td>
-                        <td class="small text-body-secondary">@Labels.Of(l.Kind)</td>
-                        <td class="text-end">@l.Quantity</td>
-                        <td class="text-end">@l.UnitPrice.Colones()</td>
-                        <td class="text-end">@l.LineTotal.Colones()</td>
-                        @if (removeRowVersion is not null)
+                        <td>@l.Description <span class="cell-sub">@Labels.Of(l.Kind)</span></td>
+                        <td class="num">@l.Quantity</td>
+                        <td class="num">@l.UnitPrice.Colones()</td>
+                        <td class="num">@l.LineTotal.Colones()</td>
+                        @if (editable)
                         {
-                            <td class="text-end">
-                                <form method="post" asp-antiforgery="true" action="/taller/ordenes/@Model.Id/cotizacion/@l.Id/quitar" class="m-0">
+                            <td class="num">
+                                <form method="post" asp-antiforgery="true" action="/taller/ordenes/@Model.Id/cotizacion/@l.Id/quitar" class="m-0 remove">
                                     <input type="hidden" name="rowVersion" value="@removeRowVersion" />
-                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0">Quitar</button>
+                                    <button type="submit" class="btn btn-ghost btn-sm text-danger" aria-label="Quitar @l.Description" title="Quitar"><icon name="trash" /></button>
                                 </form>
                             </td>
                         }
@@ -46,9 +52,21 @@ else
                 }
             </tbody>
             <tfoot>
-                <tr><th colspan="4" class="text-end fw-normal">Subtotal</th><td class="text-end">@Model.Subtotal.Colones()</td></tr>
-                <tr><th colspan="4" class="text-end fw-normal">IVA (@((Model.TaxRate * 100).ToString("0.##")) %)</th><td class="text-end">@Model.Tax.Colones()</td></tr>
-                <tr><th colspan="4" class="text-end">Total</th><td class="text-end fw-semibold">@Model.Total.Colones()</td></tr>
+                <tr>
+                    <th scope="row" colspan="3">Subtotal</th>
+                    <td class="num">@Model.Subtotal.Colones()</td>
+                    @if (editable) { <td></td> }
+                </tr>
+                <tr>
+                    <th scope="row" colspan="3">IVA (@((Model.TaxRate * 100).ToString("0.##")) %)</th>
+                    <td class="num">@Model.Tax.Colones()</td>
+                    @if (editable) { <td></td> }
+                </tr>
+                <tr class="total">
+                    <th scope="row" colspan="3">Total</th>
+                    <td class="num">@Model.Total.Colones()</td>
+                    @if (editable) { <td></td> }
+                </tr>
             </tfoot>
         </table>
     </div>

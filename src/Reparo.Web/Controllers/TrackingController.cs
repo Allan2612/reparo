@@ -52,6 +52,10 @@ public sealed class TrackingController(ReparoDbContext db, TimeProvider clock) :
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
+    /// <summary>The lookup result is only ever a POST response; reloading it or going back lands on the form.</summary>
+    [HttpGet("consulta")]
+    public IActionResult FindAgain() => Redirect("/");
+
     [HttpPost("consulta")]
     public async Task<IActionResult> Find(LookupInput input, CancellationToken ct)
     {

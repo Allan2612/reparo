@@ -19,8 +19,11 @@ public sealed class OrderListFilter
     public int Pagina { get; set; } = 1;
 }
 
-public sealed record OrderListPage(OrderListFilter Filter, IReadOnlyList<OrderRow> Rows, int Total, int PageSize)
+public sealed record OrderListPage(OrderListFilter Filter, IReadOnlyList<OrderRow> Rows, int Total, int PageSize,
+    IReadOnlyDictionary<OrderStatus, int> Counts)
 {
+    public int OpenCount => Counts.Where(c => c.Key is not (OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Abandoned)).Sum(c => c.Value);
+
     public int Pages => Math.Max(1, (int)Math.Ceiling(Total / (double)PageSize));
 }
 
@@ -125,3 +128,7 @@ public sealed class PaymentInput
     [Range(0.01, 100_000_000, ErrorMessage = "Escriba un monto válido.")]
     public decimal Amount { get; set; }
 }
+
+/// <summary>A one-button form that moves an order to another status (see Views/Shared/_StatusButton.cshtml).</summary>
+public sealed record StatusButton(int Id, string RowVersion, OrderStatus To, string Text, string Css = "btn-primary",
+    string Icon = "arrow-right", string? Confirm = null);

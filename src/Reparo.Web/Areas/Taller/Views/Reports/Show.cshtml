@@ -1,56 +1,75 @@
 @model Reparo.Web.Areas.Taller.Queries.ReportResult
 @{
     ViewData["Title"] = Model.Title;
+    // The column that answers the question gets a small bar, so the eye can compare rows at a glance.
+    string[] measures = ["Abiertas", "Órdenes", "% rechazo", "Total pagado (₡)", "Días", "Saldo (₡)", "Promedio (horas)", "Mediana (días)", "Ingresos (₡)"];
+    var barColumn = Array.FindIndex(Model.Columns, c => measures.Contains(c));
+    decimal Parse(string s) => decimal.TryParse(s, System.Globalization.NumberStyles.Number, CostaRicaTime.Culture, out var d) ? d : 0m;
+    var barMax = barColumn < 0 || Model.Rows.Count == 0 ? 0m : Model.Rows.Max(r => Parse(r.Cells[barColumn]));
 }
 
-<nav aria-label="Ruta" class="small mb-2"><a href="/taller/reportes">Reportes</a></nav>
-<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-    <h1 class="h3 m-0">@Model.Title</h1>
-    <span class="badge text-bg-light border font-monospace">@Model.Technique</span>
+<a class="crumb" href="/taller/reportes"><icon name="arrow-left" /> Reportes</a>
+<div class="page-head">
+    <div>
+        <h1>@Model.Title</h1>
+        <p>@Model.Question</p>
+    </div>
+    <span class="tag tag-mono">@Model.Technique</span>
 </div>
-<p class="text-body-secondary">@Model.Question</p>
 
-@if (Model.Rows.Count == 0)
-{
-    <p>No hay resultados.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle">
-            <thead>
-                <tr>
-                    @for (var i = 0; i < Model.Columns.Length; i++)
-                    {
-                        <th scope="col" class="@(Model.Numeric[i] ? "text-end" : "")">@Model.Columns[i]</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in Model.Rows)
-                {
+<div class="panel mb-3">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty"><icon name="chart-bar" class="icon-lg" /><strong>No hay resultados por ahora</strong><span>Con más órdenes en el sistema, este reporte se llena solo.</span></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
                     <tr>
-                        @for (var i = 0; i < row.Cells.Length; i++)
+                        @for (var i = 0; i < Model.Columns.Length; i++)
                         {
-                            <td class="@(Model.Numeric[i] ? "text-end" : "")">
-                                @if (i == 0 && row.Href is not null)
-                                {
-                                    <a href="@row.Href">@row.Cells[i]</a>
-                                }
-                                else
-                                {
-                                    @row.Cells[i]
-                                }
-                            </td>
+                            <th scope="col" class="@(Model.Numeric[i] ? "num" : "")">@Model.Columns[i]</th>
+                        }
+                        @if (barColumn >= 0)
+                        {
+                            <th scope="col" class="d-none d-md-table-cell"><span class="visually-hidden">Comparación</span></th>
                         }
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr class="@(row.Href is null ? "" : "row-link")">
+                            @for (var i = 0; i < row.Cells.Length; i++)
+                            {
+                                <td class="@(Model.Numeric[i] ? "num" : "")">
+                                    @if (i == 0 && row.Href is not null)
+                                    {
+                                        <a href="@row.Href" class="cell-main stretch">@row.Cells[i]</a>
+                                    }
+                                    else
+                                    {
+                                        @row.Cells[i]
+                                    }
+                                </td>
+                            }
+                            @if (barColumn >= 0)
+                            {
+                                <td class="d-none d-md-table-cell w-25">
+                                    <progress class="bar" max="@(barMax > 0 ? barMax.ToString(System.Globalization.CultureInfo.InvariantCulture) : "1")" value="@Parse(row.Cells[barColumn]).ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-hidden="true"></progress>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
 
-<details class="mt-3">
-    <summary>Ver SQL</summary>
-    <pre class="bg-body-tertiary border rounded p-3 mt-2 small"><code>@Model.Sql</code></pre>
+<details class="reveal">
+    <summary><icon name="code" /> Ver SQL</summary>
+    <pre class="sql"><code>@Model.Sql</code></pre>
 </details>

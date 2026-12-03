@@ -3,34 +3,62 @@
     ViewData["Title"] = "Clientes";
 }
 
-<h1 class="h3 mb-3">Clientes</h1>
-<form method="get" action="/taller/clientes" class="row g-2 mb-3" role="search">
-    <div class="col-md-6">
-        <label for="q" class="visually-hidden">Buscar cliente</label>
-        <input id="q" name="q" value="@Model.Q" class="form-control" placeholder="Nombre, teléfono o número de serie de un equipo" autofocus />
+<div class="page-head">
+    <div>
+        <h1>Clientes</h1>
+        <p>Busque por nombre, teléfono o el número de serie de cualquiera de sus equipos.</p>
     </div>
-    <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Buscar</button></div>
+</div>
+
+<form method="get" action="/taller/clientes" class="mb-3" role="search">
+    <div class="input-icon">
+        <icon name="magnifying-glass" />
+        <label for="q" class="visually-hidden">Buscar cliente</label>
+        <input id="q" name="q" value="@Model.Q" class="form-control form-control-lg" placeholder="Nombre, teléfono o serie" autocomplete="off" autofocus />
+    </div>
 </form>
 
-@if (Model.Sql is not null)
+@if (Model.Sql is null)
 {
-    @if (Model.Matches.Count == 0)
-    {
-        <p>No encontramos clientes con «@Model.Q».</p>
-    }
-    else
-    {
-        <div class="list-group mb-3">
-            @foreach (var c in Model.Matches)
-            {
-                <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/taller/clientes/@c.Id">
-                    <span>@c.Name</span><span class="text-body-secondary small">@c.Phone</span>
-                </a>
-            }
+    <div class="panel">
+        <div class="empty">
+            <icon name="users" class="icon-lg" />
+            <strong>Escriba al menos 2 letras o números</strong>
+            <span>Por ejemplo «Mora», «8888» o una serie como «LN-3».</span>
         </div>
-    }
-    <details>
-        <summary>Ver SQL (UNION)</summary>
-        <pre class="bg-body-tertiary border rounded p-3 mt-2 small"><code>@Model.Sql</code></pre>
+    </div>
+}
+else
+{
+    <div class="panel mb-3">
+        @if (Model.Matches.Count == 0)
+        {
+            <div class="empty">
+                <icon name="magnifying-glass" class="icon-lg" />
+                <strong>Nadie coincide con «@Model.Q»</strong>
+                <span>Si es un cliente nuevo, se registra al recibir su equipo.</span>
+                <a href="/taller/ordenes/nueva" class="btn btn-primary btn-sm mt-2"><icon name="plus" /> Recibir equipo</a>
+            </div>
+        }
+        else
+        {
+            <div class="panel-head"><h2>@Model.Matches.Count @(Model.Matches.Count == 1 ? "cliente" : "clientes")</h2></div>
+            <ul class="list-rows">
+                @foreach (var c in Model.Matches)
+                {
+                    <li>
+                        <a class="row-item" href="/taller/clientes/@c.Id">
+                            <span class="avatar">@OrderProgress.Initials(c.Name)</span>
+                            <span class="grow"><span class="cell-main">@c.Name</span><span class="cell-sub num">@c.Phone</span></span>
+                            <icon name="arrow-right" class="chev" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+    <details class="reveal">
+        <summary><icon name="code" /> Ver SQL (UNION)</summary>
+        <pre class="sql"><code>@Model.Sql</code></pre>
     </details>
 }

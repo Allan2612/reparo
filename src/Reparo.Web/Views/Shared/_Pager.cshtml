@@ -1,14 +1,19 @@
 @model (int Page, int Pages, Func<int, string> Url)
 @if (Model.Pages > 1)
 {
-    <nav aria-label="Páginas">
-        <ul class="pagination pagination-sm flex-wrap">
-            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")"><a class="page-link" href="@Model.Url(Model.Page - 1)">Anterior</a></li>
-            @for (var p = Math.Max(1, Model.Page - 3); p <= Math.Min(Model.Pages, Model.Page + 3); p++)
+    <nav aria-label="Páginas" class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <span class="small muted">Página @Model.Page de @Model.Pages</span>
+        <ul class="pagination pagination-sm">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@Model.Url(Model.Page - 1)" aria-label="Anterior"><icon name="arrow-left" /></a>
+            </li>
+            @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.Pages, Model.Page + 2); p++)
             {
-                <li class="page-item @(p == Model.Page ? "active" : "")" aria-current="@(p == Model.Page ? "page" : null)"><a class="page-link" href="@Model.Url(p)">@p</a></li>
+                <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@Model.Url(p)" aria-current="@(p == Model.Page ? "page" : null)">@p</a></li>
             }
-            <li class="page-item @(Model.Page >= Model.Pages ? "disabled" : "")"><a class="page-link" href="@Model.Url(Model.Page + 1)">Siguiente</a></li>
+            <li class="page-item @(Model.Page >= Model.Pages ? "disabled" : "")">
+                <a class="page-link" href="@Model.Url(Model.Page + 1)" aria-label="Siguiente"><icon name="arrow-right" /></a>
+            </li>
         </ul>
     </nav>
 }

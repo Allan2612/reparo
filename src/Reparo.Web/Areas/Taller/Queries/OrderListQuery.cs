@@ -72,6 +72,9 @@ public sealed class OrderListQuery(ReparoDbContext db)
                 db.StatusChanges.Where(h => h.ServiceOrderId == x.Order.Id && h.To == x.Order.Status).Max(h => (DateTime?)h.AtUtc)))
             .ToListAsync(ct);
 
-        return new OrderListPage(filter, list, total, PageSize);
+        // Totals per status for the filter chips (GROUP BY over every order, not just this page).
+        var counts = await db.ServiceOrders.GroupBy(o => o.Status).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
+        return new OrderListPage(filter, list, total, PageSize, counts);
     }
 }
