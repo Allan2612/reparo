@@ -10,7 +10,7 @@
     <div class="public-body d-flex flex-column min-vh-100">
         <header class="public-top">
             <a class="brand p-0" href="/">
-                <span class="brand-mark"><icon name="wrench" /></span>
+                <img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32" />
                 <span>Reparo<small>Taller de reparación</small></span>
             </a>
             @if (User.Identity?.IsAuthenticated == true)
@@ -29,7 +29,7 @@
         <footer class="public-foot">
             <div class="inner">
                 <span>Reparo · Demostración con datos ficticios</span>
-                <span>Consultas con el código y el PIN de su comprobante</span>
+                <partial name="_ThemeSwitch" model='"inline"' />
             </div>
         </footer>
     </div>

@@ -20,13 +20,32 @@
 
 @if (Model.Sql is null)
 {
-    <div class="panel">
-        <div class="empty">
-            <icon name="users" class="icon-lg" />
-            <strong>Escriba al menos 2 letras o números</strong>
-            <span>Por ejemplo «Mora», «8888» o una serie como «LN-3».</span>
+    <section class="panel" aria-labelledby="h-recent">
+        <div class="panel-head">
+            <h2 id="h-recent">Clientes recientes</h2>
+            <span class="small muted">Escriba al menos 2 caracteres para buscar</span>
         </div>
-    </div>
+        @if (Model.Recent.Count == 0)
+        {
+            <div class="empty"><icon name="users" class="icon-lg" /><strong>Todavía no hay clientes</strong><span>Se registran al recibir su primer equipo.</span></div>
+        }
+        else
+        {
+            <ul class="list-rows">
+                @foreach (var c in Model.Recent)
+                {
+                    <li>
+                        <a class="row-item" href="/taller/clientes/@c.Id">
+                            <span class="avatar">@OrderProgress.Initials(c.Name)</span>
+                            <span class="grow"><span class="cell-main truncate">@c.Name</span><span class="cell-sub num">@c.Phone</span></span>
+                            <span class="text-end small muted d-none d-sm-block">@c.Orders @(c.Orders == 1 ? "orden" : "órdenes")<span class="cell-sub">última @c.LastOrderUtc.Day()</span></span>
+                            <icon name="arrow-right" class="chev" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
 }
 else
 {

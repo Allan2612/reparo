@@ -3,37 +3,67 @@
 @{
     ViewData["Title"] = "Cambiar contraseña";
     Layout = "/Views/Shared/_StaffLayout.cshtml";
+    var isAdmin = User.IsInRole(Reparo.Web.Data.Roles.Admin);
 }
 
 <div class="page-head">
     <div>
         <h1>Cambiar contraseña</h1>
-        <p>Use al menos 12 caracteres. Una frase corta que recuerde es mejor que una palabra rara.</p>
+        <p>Al cambiarla, se cierran las sesiones abiertas en otros equipos.</p>
     </div>
 </div>
 
-<div class="panel panel-pad col-lg-6">
-    @if (Model.Changed)
-    {
-        <div class="flash flash-ok" role="status"><icon name="check-circle" /><div>Su contraseña cambió. Las otras sesiones abiertas se cerraron.</div></div>
-    }
-    <form method="post" class="stack-sm">
-        <div asp-validation-summary="ModelOnly" class="flash flash-error"></div>
-        <div>
-            <label asp-for="Input.Current" class="form-label"></label>
-            <input asp-for="Input.Current" class="form-control" autocomplete="current-password" required />
-            <span asp-validation-for="Input.Current"></span>
-        </div>
-        <div>
-            <label asp-for="Input.New" class="form-label"></label>
-            <input asp-for="Input.New" class="form-control" autocomplete="new-password" minlength="12" required />
-            <span asp-validation-for="Input.New"></span>
-        </div>
-        <div>
-            <label asp-for="Input.Confirm" class="form-label"></label>
-            <input asp-for="Input.Confirm" class="form-control" autocomplete="new-password" minlength="12" required />
-            <span asp-validation-for="Input.Confirm"></span>
-        </div>
-        <div><button type="submit" class="btn btn-primary">Cambiar contraseña</button></div>
-    </form>
+<div class="grid-2">
+    <section class="panel" aria-labelledby="h-form">
+        <div class="panel-head"><h2 id="h-form">Contraseña nueva</h2></div>
+        <form method="post" class="panel-body stack-sm">
+            @if (Model.Changed)
+            {
+                <div class="flash flash-ok mb-0" role="status"><icon name="check-circle" /><div>Su contraseña cambió. Las otras sesiones abiertas se cerraron.</div></div>
+            }
+            <div asp-validation-summary="ModelOnly" class="flash flash-error mb-0"></div>
+            <div>
+                <label asp-for="Input.Current" class="form-label"></label>
+                <input asp-for="Input.Current" class="form-control" autocomplete="current-password" required />
+                <span asp-validation-for="Input.Current"></span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Input.New" class="form-label"></label>
+                    <input asp-for="Input.New" class="form-control" autocomplete="new-password" minlength="12" required />
+                    <span asp-validation-for="Input.New"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Input.Confirm" class="form-label"></label>
+                    <input asp-for="Input.Confirm" class="form-control" autocomplete="new-password" minlength="12" required />
+                    <span asp-validation-for="Input.Confirm"></span>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 pt-1">
+                <a href="/taller" class="btn btn-ghost">Cancelar</a>
+                <button type="submit" class="btn btn-primary"><icon name="key" /> Cambiar contraseña</button>
+            </div>
+        </form>
+    </section>
+
+    <aside class="stack">
+        <section class="panel panel-pad" aria-label="Su cuenta">
+            <div class="d-flex align-items-center gap-3">
+                <span class="avatar avatar-lg avatar-accent">@OrderProgress.Initials(User.FullName())</span>
+                <div class="grow">
+                    <div class="fw-semibold">@User.FullName()</div>
+                    <div class="small muted"><span class="mono">@User.Identity?.Name</span> · @(isAdmin ? "Administración" : "Técnico")</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel panel-quiet panel-pad" aria-labelledby="h-tips">
+            <h2 id="h-tips" class="h6 d-flex align-items-center gap-2 mb-2"><icon name="shield-check" /> Una buena contraseña</h2>
+            <ul class="small text-body-secondary mb-0 ps-3 stack-sm">
+                <li>Tiene <strong>12 caracteres o más</strong>. El largo pesa más que los símbolos raros.</li>
+                <li>Puede ser una frase que recuerde, como «el taller abre a las ocho».</li>
+                <li>No la usa en ningún otro sitio. Un gestor de contraseñas ayuda.</li>
+            </ul>
+        </section>
+    </aside>
 </div>

@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#146c63"/><g transform="translate(5 5) scale(0.0859375)" fill="#fff"><path d="M226.76,69a8,8,0,0,0-12.84-2.88l-40.3,37.19-17.23-3.7-3.7-17.23,37.19-40.3A8,8,0,0,0,187,29.24,72,72,0,0,0,88,96,72.34,72.34,0,0,0,94,124.94L33.79,177c-.15.12-.29.26-.43.39a32,32,0,0,0,45.26,45.26c.13-.13.27-.28.39-.42L131.06,162A72,72,0,0,0,232,96,71.56,71.56,0,0,0,226.76,69Z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Reparo</title>
+  <defs>
+    <linearGradient id="reparo-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a8072"/>
+      <stop offset="1" stop-color="#11605a"/>
+    </linearGradient>
+    <linearGradient id="reparo-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="9" fill="url(#reparo-bg)"/>
+  <rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="url(#reparo-edge)"/>
+  <!-- R: stem and bowl -->
+  <path d="M9.5 24.25V8h6a5 5 0 0 1 0 10h-6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- leg: a screwdriver blade -->
+  <path d="M14.2 17.8h3.3l5.1 5.6c.4.45.38 1.15-.06 1.56l-.5.46c-.44.4-1.13.37-1.53-.08z" fill="#fff"/>
+  <!-- spark: it comes back working -->
+  <path d="M24.6 5.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#9fe3d7"/>
+</svg>

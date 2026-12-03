@@ -48,7 +48,7 @@
     <div class="actions">
         <a href="/taller/ordenes/@o.Id/comprobante" class="btn btn-quiet" hx-boost="false" target="_blank"><icon name="printer" /> Comprobante</a>
         <div class="dropdown">
-            <button class="btn btn-quiet" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones"><icon name="dots-three" /></button>
+            <button class="btn btn-quiet btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones"><icon name="dots-three" /></button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li>
                     <form method="post" asp-antiforgery="true" action="/taller/ordenes/@o.Id/pin" class="m-0" hx-confirm="El PIN anterior dejará de funcionar. ¿Generar uno nuevo?">

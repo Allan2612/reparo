@@ -12,9 +12,23 @@
     $("[data-menu]")?.setAttribute("aria-expanded", String(next));
   }
 
+  // Theme buttons show the saved choice (theme.js keeps the choice; the buttons come and go with htmx swaps).
+  function syncThemeButtons() {
+    const choice = window.reparoTheme?.get() ?? "system";
+    document.querySelectorAll("[data-theme-set]").forEach((button) =>
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-theme-set") === choice)));
+  }
+
   document.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+
+    const themeButton = target.closest("[data-theme-set]");
+    if (themeButton) {
+      window.reparoTheme?.set(themeButton.getAttribute("data-theme-set"));
+      syncThemeButtons();
+      return;
+    }
 
     if (target.closest("[data-menu]")) { setMenu(); return; }
     if (target.closest(".scrim")) { setMenu(false); return; }
@@ -60,5 +74,6 @@
   // Thin progress bar while a boosted page or form is loading.
   document.addEventListener("htmx:beforeRequest", () => document.body.classList.add("loading"));
   document.addEventListener("htmx:afterRequest", () => document.body.classList.remove("loading"));
-  document.addEventListener("htmx:afterSwap", () => setMenu(false));
+  document.addEventListener("htmx:afterSwap", () => { setMenu(false); syncThemeButtons(); });
+  syncThemeButtons(); // the script is deferred: the page is parsed by now
 })();

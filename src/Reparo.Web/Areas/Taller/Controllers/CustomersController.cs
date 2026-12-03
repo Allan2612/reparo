@@ -9,7 +9,9 @@ namespace Reparo.Web.Areas.Taller.Controllers;
 [Route("taller/clientes")]
 public sealed class CustomersController(ReparoDbContext db, ReportQueries reports) : TallerController
 {
-    public sealed record SearchPage(string? Q, IReadOnlyList<ReportQueries.CustomerMatch> Matches, string? Sql);
+    public sealed record SearchPage(string? Q, IReadOnlyList<ReportQueries.CustomerMatch> Matches, string? Sql, IReadOnlyList<RecentCustomer> Recent);
+
+    public sealed record RecentCustomer(int Id, string Name, string Phone, int Orders, DateTime LastOrderUtc);
 
     public sealed record CustomerPage(int Id, string Name, string Phone, string? Email, IReadOnlyList<OrderRow> Orders,
         IReadOnlyList<ReportQueries.TimelineRow> Timeline, string TimelineSql);
@@ -18,10 +20,19 @@ public sealed class CustomersController(ReparoDbContext db, ReportQueries report
     [HttpGet("")]
     public async Task<IActionResult> Index(string? q, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2) return View(new SearchPage(q, [], null));
+        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2) return View(new SearchPage(q, [], null, await RecentAsync(ct)));
         var (matches, sql) = await reports.FindCustomersAsync(q, ct);
-        return View(new SearchPage(q, matches, sql));
+        return View(new SearchPage(q, matches, sql, []));
     }
+
+    /// <summary>Customers with the most recent orders: GROUP BY customer, then joined to Customers.</summary>
+    private Task<List<RecentCustomer>> RecentAsync(CancellationToken ct) => db.ServiceOrders
+        .GroupBy(o => o.CustomerId)
+        .Select(g => new { CustomerId = g.Key, Orders = g.Count(), Last = g.Max(o => o.CreatedAtUtc) })
+        .OrderByDescending(x => x.Last)
+        .Take(12)
+        .Join(db.Customers, x => x.CustomerId, c => c.Id, (x, c) => new RecentCustomer(c.Id, c.Name, c.Phone, x.Orders, x.Last))
+        .ToListAsync(ct);
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
