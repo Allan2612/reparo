@@ -38,22 +38,25 @@
             }
         </nav>
         <div class="sidebar-foot">
-            <div class="me">
-                <span class="avatar avatar-accent">@PersonName.Initials(User.FullName())</span>
-                <div class="grow">
-                    <div class="me-name">@User.FullName()</div>
-                    <div class="me-role">@(isAdmin ? "Administración" : "Técnico")</div>
-                </div>
-            </div>
-            <div class="px-2 my-2"><partial name="_ThemeSwitch" model='"block"' /></div>
-            <ul class="nav-side">
-                <li><a href="/cuenta/contrasena" aria-current="@Current("/cuenta/contrasena")"><icon name="key" /> Contraseña</a></li>
-                <li>
+            @* Account menu: appearance, password and sign-out, opening upwards from the person's card. *@
+            <details class="menu account-menu">
+                <summary class="me" aria-label="Cuenta y apariencia">
+                    <span class="avatar avatar-accent">@PersonName.Initials(User.FullName())</span>
+                    <span class="grow">
+                        <span class="me-name truncate">@User.FullName()</span>
+                        <span class="me-role">@(isAdmin ? "Administración" : "Técnico")</span>
+                    </span>
+                    <icon name="caret-up-down" class="chev" />
+                </summary>
+                <div class="dropdown-menu menu-list menu-up">
+                    <partial name="_ThemeOptions" />
+                    <hr class="dropdown-divider" />
+                    <a class="dropdown-item" href="/cuenta/contrasena"><icon name="key" /> Cambiar contraseña</a>
                     <form method="post" asp-antiforgery="true" action="/cuenta/salir" class="m-0">
-                        <button type="submit" class="btn btn-ghost w-100 justify-content-start px-2 logout"><icon name="sign-out" /> Salir</button>
+                        <button type="submit" class="dropdown-item danger logout"><icon name="sign-out" /> Salir</button>
                     </form>
-                </li>
-            </ul>
+                </div>
+            </details>
         </div>
     </aside>
     <div class="scrim" aria-hidden="true"></div>

@@ -13,14 +13,20 @@
                 <img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32" />
                 <span>Reparo<small>Taller de reparación</small></span>
             </a>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a class="btn btn-quiet btn-sm" href="/taller"><icon name="arrow-right" /> Ir al taller</a>
-            }
-            else
-            {
-                <a class="btn btn-ghost btn-sm" href="/cuenta/entrar"><icon name="lock" /> Personal</a>
-            }
+            <div class="cluster">
+                <details class="menu">
+                    <summary class="btn btn-ghost btn-sm btn-icon" aria-label="Apariencia" title="Apariencia"><icon name="circle-half" /></summary>
+                    <div class="dropdown-menu menu-list"><partial name="_ThemeOptions" /></div>
+                </details>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="btn btn-quiet btn-sm" href="/taller"><icon name="arrow-right" /> Ir al taller</a>
+                }
+                else
+                {
+                    <a class="btn btn-ghost btn-sm" href="/cuenta/entrar"><icon name="lock" /> Personal</a>
+                }
+            </div>
         </header>
         <main id="contenido" class="public-main flex-grow-1">
             <partial name="_Alerts" />
@@ -29,7 +35,7 @@
         <footer class="public-foot">
             <div class="inner">
                 <span>Reparo · Demostración con datos ficticios</span>
-                <partial name="_ThemeSwitch" model='"inline"' />
+                <span>Consultas con el código y el PIN de su comprobante</span>
             </div>
         </footer>
     </div>

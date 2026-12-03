@@ -1,7 +1,0 @@
-@* Theme chooser (see wwwroot/js/theme.js). Pass "inline" as the model for the compact horizontal version. *@
-@model string?
-<div class="theme-switch@(Model == "inline" ? " theme-switch-inline" : "")" role="group" aria-label="Tema de colores">
-    <button type="button" data-theme-set="system" aria-pressed="false"><icon name="desktop" /><span>Sistema</span></button>
-    <button type="button" data-theme-set="light" aria-pressed="false"><icon name="sun" /><span>Claro</span></button>
-    <button type="button" data-theme-set="dark" aria-pressed="false"><icon name="moon" /><span>Oscuro</span></button>
-</div>

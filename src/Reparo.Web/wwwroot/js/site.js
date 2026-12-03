@@ -33,6 +33,7 @@
     if (themeButton) {
       window.reparoTheme?.set(themeButton.getAttribute("data-theme-set"));
       syncThemeButtons();
+      themeButton.closest("details.menu")?.removeAttribute("open");
       return;
     }
 

@@ -761,18 +761,22 @@ body.loading .bar-top { opacity: 1; animation: load 1.2s var(--ease) infinite; }
 [data-theme="dark"] .btn-danger-solid { --bs-btn-hover-bg: #c95447; --bs-btn-hover-border-color: #c95447; }
 [data-theme="dark"] .form-control, [data-theme="dark"] .form-select { color: var(--gray-900); }
 
-/* ---------- Theme switch ---------- */
+/* ---------- Account menu and theme options ---------- */
 
-.theme-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--gray-100); }
-.theme-switch button { display: grid; justify-items: center; gap: 1px; padding: 0.3rem 0.2rem; border: 0; border-radius: 5px; background: transparent; color: var(--gray-600); font-size: 0.68rem; font-weight: 500; transition: background-color 160ms var(--ease), color 160ms var(--ease); }
-.theme-switch button:hover { color: var(--gray-900); }
-.theme-switch button[aria-pressed="true"] { background: var(--gray-0); color: var(--gray-900); box-shadow: var(--shadow-sm); }
-.theme-switch-inline { display: inline-grid; grid-template-columns: repeat(3, auto); }
-.theme-switch-inline button { grid-auto-flow: column; align-items: center; gap: 0.3rem; padding: 0.25rem 0.55rem; font-size: 0.75rem; }
+.account-menu { display: block; }
+.account-menu > summary.me { border-radius: var(--radius-sm); transition: background-color 160ms var(--ease); }
+.account-menu > summary.me:hover, .account-menu[open] > summary.me { background: var(--gray-100); }
+.account-menu .me-name, .account-menu .me-role { display: block; }
+.account-menu .chev { color: var(--gray-400); }
+.menu .menu-list.menu-up { top: auto; bottom: calc(100% + 6px); left: 0; right: 0; min-width: 0; }
+.menu-label { padding: 0.4rem 0.65rem 0.25rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.03em; color: var(--gray-500); }
+.dropdown-item .tick { margin-left: auto; color: var(--accent-text); visibility: hidden; }
+.dropdown-item[aria-pressed="true"] { font-weight: 550; }
+.dropdown-item[aria-pressed="true"] .tick { visibility: visible; }
 
 /* ---------- Sign out ---------- */
 
-.nav-side .logout:hover, .nav-side .logout:focus-visible { background: var(--danger-soft); color: var(--danger-text); }
+.logout:hover, .logout:focus-visible { background: var(--danger-soft) !important; color: var(--danger-text) !important; }
 
 /* ---------- Menu (native <details>, no JavaScript library) ---------- */
 
